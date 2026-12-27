@@ -20,6 +20,14 @@ const kept = {
   // Full riichi has a place of its own, so that neither game loses the other
   riichi(done) { const s = this.read(() => localStorage, 'ts-riichi-game'); return s && RiichiEngine.usable(s) && (done || !(s.roundOver && s.last)) ? s : null; },
   keepRiichi(engine) { this.write(() => localStorage, 'ts-riichi-game', engine); },
+  // The last finished games, simple and full riichi together, for review.html (mahjong/js/analysis.js)
+  finished() { const l = this.read(() => localStorage, 'ts-mahjong-finished'); return Array.isArray(l) ? l.filter(Boolean) : []; },
+  // friends: the names of the people who played too
+  finish(v, me, friends) {
+    if (!v.moves) return; // a game begun before they were kept
+    const rich = v.rules === 'riichi';
+    this.write(() => localStorage, 'ts-mahjong-finished', [...this.finished(), { when: Date.now(), me, rules: rich ? 'riichi' : 'simple', rounds: v.rounds, ...(rich && { winds: v.winds, red: v.red }), names: v.players.map(p => p.name), scores: v.scores, moves: v.moves, ...(friends.length && { friends }) }].slice(-20));
+  },
   // What you last chose: { full, winds, red }
   prefs() { const p = this.read(() => localStorage, 'ts-mahjong-prefs') || {}; return { full: p.full === true, winds: p.winds === 2 ? 2 : 1, red: p.red !== false }; },
   keepPrefs(p) { this.write(() => localStorage, 'ts-mahjong-prefs', p); },
@@ -424,7 +432,7 @@ const mp = {
       const seat = i => [0, 1, 2, 3].includes(i), tiles = arr => Array.isArray(arr) && arr.length < 60 && arr.every(isTileId);
       const hidden = arr => Array.isArray(arr) && arr.every(t => t === null || isTileId(t)); // other hands arrive blanked
       const tileOrNull = t => t === null || t === undefined || isTileId(t);
-      return v && Array.isArray(v.players) && v.players.length === 4 &&
+      return v && (v.moves === undefined || v.moves === null || (v.gameOver === true && MahjongEngine.logged(v.moves))) && Array.isArray(v.players) && v.players.length === 4 &&
         v.players.every(p => hidden(p.hand) && tiles(p.discards) && 'ESWN'.includes(p.seatWind) && p.seatWind.length === 1 &&
           Array.isArray(p.melds) && p.melds.every(m => tiles(m.tiles))) &&
         tiles(v.players[ui.seat].hand) && Array.isArray(v.scores) && v.scores.length === 4 && v.scores.every(Number.isFinite) &&

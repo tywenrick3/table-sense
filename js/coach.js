@@ -150,7 +150,7 @@ const coach = (() => {
   const equals = choices => choices.filter(c => c !== choices[0] && c.away <= choices[0].away);
   const runs = tile => isHonor(tile) ? 0 : Math.min(3, +tile[1], 10 - tile[1]); // sequences a number can be part of
 
-  const ending = turns => `there ${turns === 1 ? 'is' : 'are'} about ${many(Math.max(1, turns), 'turn')} left in the round`;
+  const ending = turns => `there ${turns < 2 ? 'is' : 'are'} about ${many(Math.max(1, turns), 'turn')} left in the round`;
   function nudge(choices, hand, left, { others = [], wind, melds, turns = 12 } = {}) {
     const best = choices[0], { tile, away } = best, aim = target(best, hand, melds), build = avoided(choices), counts = countTiles(hand);
     if (build) { const o = others[build.risk.who]; return `${cap(threat(o))}. Look at what has been thrown already. Which of your tiles would be safe?`; }
@@ -235,20 +235,20 @@ const coach = (() => {
     if (lost >= CLEAR) {
       if (['half', 'full', 'triplets'].includes(mine.plan) && mine.aim.away < 3 && lost < best.score * .3) return null; // a bigger hand, and close enough to be a fair choice
       // It says what went wrong and never names the better tile: you may want to take it back and look again
-      const costly = text => ({ kind: 'costly', text }), o = others[mine.risk.who];
-      if (o && mine.risk.cost - best.risk.cost > lost * .6) return costly(`That was a risk: ${threat(o)}. ${o.discards.includes(best.tile) ? 'You had a tile they have already thrown, which is much safer.' : isHonor(best.tile) && left(best.tile) < 2 ? 'You had a wind or dragon that is nearly all showing, which is much safer.' : 'You had a tile that is less likely to be the one they need.'}`);
+      const costly = (text, why) => ({ kind: 'costly', text, why }), o = others[mine.risk.who];
+      if (o && mine.risk.cost - best.risk.cost > lost * .6) return costly(`That was a risk: ${threat(o)}. ${o.discards.includes(best.tile) ? 'You had a tile they have already thrown, which is much safer.' : isHonor(best.tile) && left(best.tile) < 2 ? 'You had a wind or dragon that is nearly all showing, which is much safer.' : 'You had a tile that is less likely to be the one they need.'}`, 'risk');
       // one tile from winning, with none of those tiles left: the coach counts that as a step further away
-      if (mine.away && read(without(hand, tile)).away === 0) return costly('You are one tile from winning, but every tile that would do it is already showing. Another discard would have left you more to hope for.');
+      if (mine.away && read(without(hand, tile)).away === 0) return costly('You are one tile from winning, but every tile that would do it is already showing. Another discard would have left you more to hope for.', 'wait');
       const counts = countTiles(hand), near = friends(tile, hand), beside = near.find(t => t !== best.tile);
       const broke = read(hand).sets > read(without(hand, tile)).sets ? 'That broke up a finished set.'
         : counts[tile] === 2 ? 'That broke up a pair.'
           : beside ? `That tile was working with your ${tileName(beside)}.` : near.length ? 'That broke up two tiles that were working together.' : '';
-      if (mine.away > best.away) return costly(`${broke} ${best.away === 0 ? 'Another discard would have left you one tile from winning.' : 'Another discard would have kept you a step closer to winning.'}`.trim());
+      if (mine.away > best.away) return costly(`${broke} ${best.away === 0 ? 'Another discard would have left you one tile from winning.' : 'Another discard would have kept you a step closer to winning.'}`.trim(), 'step');
       const aim = target(best, hand, table.melds);
-      if (best.away && aim && fits(tile, best, hand) && !fits(best.tile, best, hand)) return costly(`${aim} You threw a tile that was part of it, and kept one that is not.`);
-      if (mine.away === best.away && (best.count - mine.count >= 6 || mine.count < best.count * .75)) return costly(`${mine.away === 0 ? `You are one tile from winning, but only ${many(mine.count, 'tile')} would do it.` : `That leaves ${many(mine.count, 'tile')} that would help you.`} Another discard would have left ${best.count}.`);
-      if (scores(tile, table.wind) && counts[tile] > 1) return costly(`A set of ${tileName(tile)} scores a han, so the pair was worth keeping.`);
-      if (scores(tile, table.wind) && left(tile) > 1) return costly(`A set of ${tileName(tile)} would score a han for you, so it was worth keeping longer.`);
+      if (best.away && aim && fits(tile, best, hand) && !fits(best.tile, best, hand)) return costly(`${aim} You threw a tile that was part of it, and kept one that is not.`, 'aim');
+      if (mine.away === best.away && (best.count - mine.count >= 6 || mine.count < best.count * .75)) return costly(`${mine.away === 0 ? `You are one tile from winning, but only ${many(mine.count, 'tile')} would do it.` : `That leaves ${many(mine.count, 'tile')} that would help you.`} Another discard would have left ${best.count}.`, mine.away ? 'count' : 'wait');
+      if (scores(tile, table.wind) && counts[tile] > 1) return costly(`A set of ${tileName(tile)} scores a han, so the pair was worth keeping.`, 'set');
+      if (scores(tile, table.wind) && left(tile) > 1) return costly(`A set of ${tileName(tile)} would score a han for you, so it was worth keeping longer.`, 'set');
       return null; // the difference is too fine to explain
     }
     if (mine !== best || alone(tile, hand) || best.score - next.score < CLEAR) return null;
@@ -284,5 +284,5 @@ const coach = (() => {
   const prefs = { coach: saved && ['comments', 'quiet', 'off'].includes(saved.coach) ? saved.coach : saved && saved.help === 'off' ? 'off' : 'comments' };
   function setHelp(value) { prefs.coach = value; try { store.setItem('ts-mj-coach', JSON.stringify(prefs)); } catch (err) { /* it still works until you leave */ } }
 
-  return { read, judge, describe, nudge, reason, review, claimAdvice, prefs, setHelp };
+  return { read, judge, describe, nudge, reason, review, claimAdvice, sums, CLEAR, prefs, setHelp };
 })();

@@ -193,30 +193,30 @@ const guide = (() => {
   }
 
   // ---- after your move ----
-  const costly = text => ({ kind: 'costly', text });
+  const costly = (text, why) => ({ kind: 'costly', text, why }); // why: which lesson it belongs to (teach.js)
   // m: { tile, riichi }. Returns { kind: 'costly' | 'good', text } or null, which is most of the time
   function review(v, list, tile, riichi, may) {
     const best = list[0], mine = list.find(m => m.tile === tile), c = counts(v.hand);
     if (!mine || list.length < 2) return null;
     const rest = without(v.hand, tile);
     if (!riichi && may.riichi.includes(tile) && mine.count > 0 && v.points >= 1000 && v.turns > 1 && patterns(v, rest, v.melds, mine.helps) === 'none')
-      return costly('You are one tile from winning, but the hand has no pattern, so it can’t win on a discard. Declaring riichi would have given it one.');
+      return costly('You are one tile from winning, but the hand has no pattern, so it can’t win on a discard. Declaring riichi would have given it one.', 'riichi');
     const lost = best.score - mine.score;
     if (lost >= CLEAR) {
       const o = v.others[mine.danger.who], risk = mine.danger.cost - best.danger.cost;
-      if (o && risk > 60 && risk * .66 > lost * .5) return costly(`That was a risk: ${threat(o)}. ${sureOf(o, best.t) ? 'You had a tile they can’t win on.' : 'You had a tile that is less likely to be the one they need.'}`);
+      if (o && risk > 60 && risk * .66 > lost * .5) return costly(`That was a risk: ${threat(o)}. ${sureOf(o, best.t) ? 'You had a tile they can’t win on.' : 'You had a tile that is less likely to be the one they need.'}`, 'risk');
       const wait = mine.away ? undefined : yaku.waits(rest, v.melds).find(t => t === mine.t);
-      if (wait !== undefined) return costly(`You are one tile from winning, but ${called(wait)} is one of the tiles you need. After throwing it you can only win by drawing.`);
-      if (!mine.away && !mine.count) return costly('You are one tile from winning, but every tile that would do it is already showing.');
+      if (wait !== undefined) return costly(`You are one tile from winning, but ${called(wait)} is one of the tiles you need. After throwing it you can only win by drawing.`, 'furiten');
+      if (!mine.away && !mine.count) return costly('You are one tile from winning, but every tile that would do it is already showing.', 'wait');
       const near = beside(mine.t, c), kin = near.find(t => t !== best.t);
       const broke = setsIn(c) > setsIn(counts(rest)) ? 'That broke up a finished set.' : c[mine.t] === 2 ? 'That broke up a pair.' : kin !== undefined ? `That tile was working with your ${called(kin)}.` : near.length ? 'That broke up two tiles that were working together.' : '';
-      if (mine.away > best.away) return costly(`${broke} ${best.away ? 'Another discard would have kept you a step closer to winning.' : 'Another discard would have left you one tile from winning.'}`.trim());
-      if (dora(v, mine) && !dora(v, best)) return costly('That was a dora, worth 1 han in a finished hand.');
-      if (scoring(v).includes(mine.t) && c[mine.t] > 1) return costly(`A set of ${called(mine.t)} would be a pattern, so the pair was worth keeping.`);
+      if (mine.away > best.away) return costly(`${broke} ${best.away ? 'Another discard would have kept you a step closer to winning.' : 'Another discard would have left you one tile from winning.'}`.trim(), 'step');
+      if (dora(v, mine) && !dora(v, best)) return costly('That was a dora, worth 1 han in a finished hand.', 'dora');
+      if (scoring(v).includes(mine.t) && c[mine.t] > 1) return costly(`A set of ${called(mine.t)} would be a pattern, so the pair was worth keeping.`, 'set');
       const goal = aim(v, best);
-      if (goal && goal.fits(mine.t) && !goal.fits(best.t)) return costly(`${goal.text} You threw a tile that was part of it, and kept one that is not.`);
-      if (mine.away === best.away && (best.count - mine.count >= 5 || mine.count < best.count * .75)) return costly(`${mine.away ? `That leaves ${many(mine.count, 'tile')} that would help you.` : `You are one tile from winning, but only ${many(mine.count, 'tile')} would do it.`} Another discard would have left ${best.count}.`);
-      if (!mine.away && !best.away && best.points > mine.points * 1.2) return costly('You are one tile from winning, but another discard would have left a hand that pays more.');
+      if (goal && goal.fits(mine.t) && !goal.fits(best.t)) return costly(`${goal.text} You threw a tile that was part of it, and kept one that is not.`, 'aim');
+      if (mine.away === best.away && (best.count - mine.count >= 5 || mine.count < best.count * .75)) return costly(`${mine.away ? `That leaves ${many(mine.count, 'tile')} that would help you.` : `You are one tile from winning, but only ${many(mine.count, 'tile')} would do it.`} Another discard would have left ${best.count}.`, mine.away ? 'count' : 'wait');
+      if (!mine.away && !best.away && best.points > mine.points * 1.2) return costly('You are one tile from winning, but another discard would have left a hand that pays more.', 'wait');
       return null; // the difference is too fine to explain
     }
     const next = list.find(m => m.t !== best.t);
@@ -288,10 +288,10 @@ const guide = (() => {
     const { limit, calls } = offered(v, o, tile), same = c => JSON.stringify(c.answer) === JSON.stringify(answer), mine = calls.find(same);
     if (!mine || limit - mine.value < CLEAR) return null;
     const now = near(v, v.hand, v.melds), after = closest(v, mine), closed = shut(v.melds);
-    if (!hopeful(v, mine)) return costly(closed ? 'That call opened your hand, so you can’t declare riichi, and there is no other pattern close.' : 'That call leaves you with no pattern close.');
-    if (after.away >= now.away) return costly(`That call didn’t bring you any closer to winning${closed ? ', and you gave up riichi' : ''}.`);
-    return closed ? costly('That call opened your hand, so you can’t declare riichi. The hand was worth more closed.') : null;
+    if (!hopeful(v, mine)) return costly(closed ? 'That call opened your hand, so you can’t declare riichi, and there is no other pattern close.' : 'That call leaves you with no pattern close.', 'call');
+    if (after.away >= now.away) return costly(`That call didn’t bring you any closer to winning${closed ? ', and you gave up riichi' : ''}.`, 'call');
+    return closed ? costly('That call opened your hand, so you can’t declare riichi. The hand was worth more closed.', 'call') : null;
   }
 
-  return { judge, describe, nudge, reason, review, price, advise, reviewCall, near, aim, CLEAR };
+  return { judge, describe, nudge, reason, review, price, advise, reviewCall, offered, patterns, near, aim, CLEAR };
 })();

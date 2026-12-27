@@ -14,7 +14,7 @@ const riichiRules = (() => {
   const copies = (hand, t, n) => holds(hand, t).sort((a, b) => isRedFive(b) - isRedFive(a)).slice(0, n);
   const WINDS_OF = ['E', 'S', 'W', 'N'];
   const TABLE = ['rounds', 'winds', 'red', 'roundNum', 'dealer', 'wind', 'repeats', 'sticks', 'wall', 'dead', 'seats', 'players', 'scores', 'current', 'phase', 'claim', 'lastDiscard', 'drawnTile',
-    'barred', 'untouched', 'afterKan', 'declaring', 'roundOver', 'roundResult', 'winner', 'winners', 'drawn', 'changes', 'spare', 'next', 'last'];
+    'barred', 'untouched', 'afterKan', 'declaring', 'roundOver', 'roundResult', 'winner', 'winners', 'drawn', 'changes', 'spare', 'next', 'last', 'moves'];
 
   class RiichiEngine extends MahjongEngine {
     // As the simple game, and opts: { winds (1: once round the table, 2: twice), red (red fives) }
@@ -35,6 +35,7 @@ const riichiRules = (() => {
     bringBack(saved) {
       const s = JSON.parse(JSON.stringify(saved)), human = this.seats;
       for (const k of TABLE) this[k] = s[k];
+      this.moves = MahjongEngine.logged(this.moves) ? this.moves : null;
       this.seats.forEach((x, i) => { x.human = this.players[i].human = human[i].human; });
       this.deadWall = 0;
     }
@@ -64,13 +65,17 @@ const riichiRules = (() => {
     }
 
     // ---- the deal ----
+    shuffled() {
+      const tiles = buildTileSet();
+      if (this.red) for (const s of 'mps') tiles[tiles.indexOf(`${s}5`)] = `${s}0`;
+      return shuffle(tiles);
+    }
     newRound() {
       this.gen++;
       this.ready = [];
       if (this.next) { [this.dealer, this.wind, this.repeats] = this.next; this.next = null; }
-      const tiles = buildTileSet();
-      if (this.red) for (const s of 'mps') tiles[tiles.indexOf(`${s}5`)] = `${s}0`;
-      shuffle(tiles);
+      const tiles = this.shuffled();
+      this.begin(tiles);
       // 14 tiles are set apart: four to draw after a kan, and five pairs for the dora and the hidden dora
       const apart = tiles.splice(-14);
       this.dead = { draws: apart.slice(0, 4), signs: apart.slice(4, 9), under: apart.slice(9), rest: [], shown: 1 };
@@ -198,6 +203,7 @@ const riichiRules = (() => {
       const p = this.players[seat], at = p.hand.indexOf(tile);
       if (at === -1) return;
       p.hand.splice(at, 1);
+      this.note(`${riichi ? 'r' : 'd'}${tile}`);
       p.hand = sortHand(p.hand);
       p.ippatsu = false;
       if (riichi) { p.riichi = this.untouched && !p.thrown.length ? 2 : 1; this.declaring = seat; }
@@ -255,18 +261,19 @@ const riichiRules = (() => {
       const can = order.filter(q => c.offers[q].ron);
       if (can.some(q => !(q in c.answers))) { this.render(); return; }
       const won = can.filter(q => c.answers[q] === 'ron');
-      if (won.length) { this.win(won, c.tile, c.from, Boolean(c.rob)); return; }
+      if (won.length) { this.noteClaim(c); this.win(won, c.tile, c.from, Boolean(c.rob)); return; }
       for (const q of can) this.letGo(this.players[q]);
       for (const q of order) {
         if (!c.offers[q].pon) continue;
         if (!(q in c.answers)) { this.render(); return; }
-        if (c.answers[q] === 'kan' || c.answers[q] === 'pon') { this.take(q, c.answers[q], copies(this.players[q].hand, c.tile, c.answers[q] === 'kan' ? 3 : 2)); return; }
+        if (c.answers[q] === 'kan' || c.answers[q] === 'pon') { this.noteClaim(c); this.take(q, c.answers[q], copies(this.players[q].hand, c.tile, c.answers[q] === 'kan' ? 3 : 2)); return; }
       }
       for (const q of order) {
         if (!c.offers[q].chi.length) continue;
         if (!(q in c.answers)) { this.render(); return; }
-        if (c.answers[q] === 'chi') { this.take(q, 'chi', c.chi); return; }
+        if (c.answers[q] === 'chi') { this.noteClaim(c); this.take(q, 'chi', c.chi); return; }
       }
+      this.noteClaim(c);
       this.unclaimed();
     }
     unclaimed() {
@@ -320,6 +327,7 @@ const riichiRules = (() => {
 
     // ---- kan on your own turn ----
     ownKan(seat, tile) {
+      this.note(`k${tile}`);
       const p = this.players[seat], pon = p.melds.find(m => m.type === 'pon' && same(m.tiles[0], tile));
       this.say(seat, `You declare kan with ${tileName(tile)}.`, `${p.name} declares kan with ${tileName(tile)}.`);
       // the others may win on the tile first
@@ -355,7 +363,7 @@ const riichiRules = (() => {
     }
 
     // ---- the end of a round ----
-    tsumo(seat) { this.win([seat], this.drawnTile, null); }
+    tsumo(seat) { this.note('t'); this.win([seat], this.drawnTile, null); }
     win(seats, tile, from, robbed = false) {
       const own = from === null, before = [...this.scores];
       this.claim = null;

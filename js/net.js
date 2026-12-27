@@ -233,7 +233,10 @@ const net = {
   async flush() {
     if (this.sending || !this.outbox.length || !this.es) return;
     this.sending = true;
-    const msgs = this.outbox.splice(0, 20);
+    // the server takes 20 messages or 64 KB at once, and the end of a game of mahjong is long
+    let n = 1, size = JSON.stringify(this.outbox[0]).length;
+    while (n < Math.min(20, this.outbox.length) && (size += JSON.stringify(this.outbox[n]).length) < 40000) n++;
+    const msgs = this.outbox.splice(0, n);
     let ok = false;
     try {
       const res = await fetch(this.url('send'), { method: 'POST', body: JSON.stringify({ msgs }) });

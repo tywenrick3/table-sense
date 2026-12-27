@@ -9,7 +9,7 @@ const G = new Function('net', 'ui', 'esc', 'cleanName', 'setTimeout', 'coach', `
   return { mp, table, RiichiEngine, MahjongEngine, players, plain, cleanRules, yaku };`)(net, ui, s => String(s).replace(/[&<>"']/g, '_'), n => String(n).replace(/[<>&"'`]/g, '').slice(0, 16), (f, ms) => { now.push(f); }, {});
 const { mp, table } = G;
 
-const TOP = 'roundNum rounds gameOver dealer scores current phase drawnTile lastDiscard claim roundOver winner ready wallLeft players rules winds red wind next bet repeats sticks dora signs kans winners drawn changes spare afterKan options'.split(' ');
+const TOP = 'moves roundNum rounds gameOver dealer scores current phase drawnTile lastDiscard claim roundOver winner ready wallLeft players rules winds red wind next bet repeats sticks dora signs kans winners drawn changes spare afterKan options'.split(' ');
 const SEAT = 'name human seatWind hand melds discards thrown passed riichi turned ippatsu missed waits furiten'.split(' ');
 const saw = {}, kept = {}; // what came up, and one table of each kind to try to break
 function look(engine) {

@@ -11,7 +11,8 @@
 const START_SCORE = 25000;
 const WIND_ORDER = ['E', 'S', 'W', 'N'];
 // everything that has to be kept to carry on later
-const KEPT = ['rounds', 'roundNum', 'dealer', 'wall', 'deadWall', 'seats', 'players', 'scores', 'current', 'phase', 'claim', 'lastDiscard', 'drawnTile', 'roundOver', 'roundResult', 'winner'];
+const KEPT = ['rounds', 'roundNum', 'dealer', 'wall', 'deadWall', 'seats', 'players', 'scores', 'current', 'phase', 'claim', 'lastDiscard', 'drawnTile', 'roundOver', 'roundResult', 'winner', 'moves'];
+const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijk', CODED = [...allTileIds(), 'm0', 'p0', 's0']; // a tile in one letter, for games that are kept
 const DEFAULT_SEATS = [
   { name: 'Player', human: true },
   { name: 'Mei', human: false },
@@ -66,7 +67,25 @@ class MahjongEngine {
   bringBack(saved) {
     const s = JSON.parse(JSON.stringify(saved)), human = this.seats;
     for (const k of KEPT) this[k] = s[k];
+    this.moves = MahjongEngine.logged(this.moves) ? this.moves : null; // a game from before they were kept
     this.seats.forEach((x, i) => { x.human = this.players[i].human = human[i].human; }); // who is here now
+  }
+
+  // ---- what happened, for looking back at a finished game (mahjong/js/analysis.js) ----
+  // moves is every round so far: { wall: the tiles as they were shuffled, a letter each, acts }. The rules can play it all again from
+  // that. An act is 'd' or 'r' (riichi) and the tile thrown, 't' for tsumo, 'k' and the tile for a kan of your own,
+  // or 'c' and what everybody answered to the last tile, by seat: r(on), p(on), k(an), c(hi) with its two tiles, or x to pass
+  static logged(m) {
+    return Array.isArray(m) && m.length > 0 && m.length < 200 && m.every(r => r && typeof r.wall === 'string' && /^[A-Za-k]{136}$/.test(r.wall)
+      && Array.isArray(r.acts) && r.acts.length < 400 && r.acts.every(a => typeof a === 'string' && /^([drk][mpswd]\w|t|c([0-3]([rpkx]|c[mps]\d[mps]\d))+)$/.test(a)));
+  }
+  static unpack(wall) { return [...wall].map(x => CODED[LETTERS.indexOf(x)]); }
+  shuffled() { return shuffle(buildTileSet()); }
+  note(act) { if (this.moves) this.moves[this.moves.length - 1].acts.push(act); }
+  noteClaim(c) { this.note(`c${Object.keys(c.answers).map(q => q + { ron: 'r', pon: 'p', kan: 'k', pass: 'x', chi: `c${(c.chi || []).join('')}` }[c.answers[q]]).join('')}`); }
+  begin(tiles) {
+    if (this.roundNum === 1) this.moves = [];
+    if (this.moves) this.moves.push({ wall: tiles.map(t => LETTERS[CODED.indexOf(t)]).join(''), acts: [] });
   }
 
   // Go on from wherever a table that was brought back had got to
@@ -84,7 +103,8 @@ class MahjongEngine {
     this.gen++;
     this.ready = [];
     this.dealer = (this.roundNum - 1) % 4; // the deal passes around the table each round
-    this.wall = shuffle(buildTileSet());
+    this.wall = this.shuffled();
+    this.begin(this.wall);
     this.deadWall = 14; // tiles reserved, drawn from the back for kan replacements
     this.players = this.seats.map((s, i) => ({
       name: s.name,
@@ -141,6 +161,7 @@ class MahjongEngine {
       winner: this.winner,
       ready: [0, 1, 2, 3].map(i => Boolean(this.ready[i])),
       wallLeft: this.wallLeft(),
+      moves: this.gameOver ? this.moves : null, // it shows what everyone held, so not before the end
       players: this.players.map(p => ({
         name: p.name, human: p.human, seatWind: p.seatWind,
         hand: [...p.hand], melds: p.melds, discards: [...p.discards],
@@ -151,8 +172,8 @@ class MahjongEngine {
   // Taking a discard back, when you play alone: keep the table as it is before
   // the discard, and put it back later. Timers from the undone moves are dropped.
   save() {
-    const { roundNum, wall, players, scores, current, phase, claim, lastDiscard, drawnTile } = this;
-    return JSON.stringify({ roundNum, wall, players, scores, current, phase, claim, lastDiscard, drawnTile });
+    const { roundNum, wall, players, scores, current, phase, claim, lastDiscard, drawnTile, moves } = this;
+    return JSON.stringify({ roundNum, wall, players, scores, current, phase, claim, lastDiscard, drawnTile, moves });
   }
 
   restore(saved) {
@@ -284,6 +305,7 @@ class MahjongEngine {
   }
 
   tsumo(seat) {
+    this.note('t');
     this.say(seat, 'You win by tsumo!', `${this.players[seat].name} wins by tsumo!`);
     this.endRound(seat, 'tsumo', { tile: this.drawnTile });
   }
@@ -312,6 +334,7 @@ class MahjongEngine {
     const idx = p.hand.indexOf(tileId);
     if (idx === -1) return; // tile not in hand — ignore stale calls
     p.hand.splice(idx, 1);
+    this.note(`d${tileId}`);
     p.hand = sortHand(p.hand);
     this.drawnTile = null;
     this.lastDiscard = { tile: tileId, from: playerIdx };
@@ -378,14 +401,15 @@ class MahjongEngine {
     for (const q of order) {
       if (!c.offers[q].ron) continue;
       if (!(q in c.answers)) { this.render(); return; }       // still deciding, and has priority
-      if (c.answers[q] === 'ron') { this.declareRon(q, c.tile, c.from); return; }
+      if (c.answers[q] === 'ron') { this.noteClaim(c); this.declareRon(q, c.tile, c.from); return; }
     }
     for (const q of order) {
       if (!c.offers[q].pon) continue;
       if (!(q in c.answers)) { this.render(); return; }
-      if (c.answers[q] === 'kan') { this.declareKan(q, c.tile, c.from); return; }
-      if (c.answers[q] === 'pon') { this.declarePon(q, c.tile, c.from); return; }
+      if (c.answers[q] === 'kan') { this.noteClaim(c); this.declareKan(q, c.tile, c.from); return; }
+      if (c.answers[q] === 'pon') { this.noteClaim(c); this.declarePon(q, c.tile, c.from); return; }
     }
+    this.noteClaim(c);
     this.claim = null; // everyone passed
     this.advance(c.from);
   }

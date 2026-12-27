@@ -245,9 +245,11 @@ const ui = {
     motion.before();
     const focus = document.activeElement;
     this.whereKeys(board);
-    if (this.state && !this.state.gameOver && engine.gameOver) { counting.played(); if (this.remote) counting.stayed(mp.code); mp.report(engine); }
+    let just = false; // the game has ended with this
+    if (this.state && !this.state.gameOver && engine.gameOver) { counting.played(); if (this.remote) counting.stayed(mp.code); mp.report(engine); just = true; }
     this.state = engine;
     engine.players.forEach(p => { p.name = cleanName(p.name) || 'Player'; });
+    if (just) kept.finish(engine, this.seat, this.friends ? engine.players.filter((p, i) => i !== this.seat && p.human).map(p => p.name) : []);
     if (this.friends) mp.pair(engine); else lasting.update(null);
     const me = this.seat;
     const you = engine.players[me];
@@ -388,12 +390,12 @@ const ui = {
     if (card) this.showResult(0);
   },
 
-  renderResult(engine) {
+  // How a round ended: the winning hand and what it scored. The review shows it too
+  renderWin(engine) {
     const w = engine.winner;
-    let body;
-    if (table.on(engine)) body = table.result(engine);
-    else if (!w) {
-      body = `<h2>Round drawn</h2>
+    if (table.on(engine)) return table.result(engine);
+    if (!w) {
+      return `<h2>Round drawn</h2>
         <p>The wall ran out before anyone completed a hand. Nobody scores.</p>`;
     } else {
       const p = engine.players[w.idx];
@@ -408,7 +410,7 @@ const ui = {
         if (isWin) marked = true;
         return tileHTML(t, { cls: isWin ? ['last'] : [] });
       }).join('')}</span>`).join('');
-      body = `<h2>${mine ? 'You win the round' : name + ' wins the round'}</h2>
+      return `<h2>${mine ? 'You win the round' : name + ' wins the round'}</h2>
         <p>${how}</p>
         <div class="result-hand">${tiles}${p.melds.map(m => this.renderMeld(m)).join('')}</div>
         <table class="yaku">
@@ -416,8 +418,11 @@ const ui = {
           <tr class="total"><td>Total: ${Number(w.han)} han</td><td>+${Number(w.points).toLocaleString()}</td></tr>
         </table>`;
     }
+  },
+
+  renderResult(engine) {
     return `<div class="result" role="dialog" aria-label="Round result">
-      <div class="result-card lk-paper">${engine.gameOver ? this.renderClosing(engine) : ''}${body}
+      <div class="result-card lk-paper">${engine.gameOver ? this.renderClosing(engine) : ''}${this.renderWin(engine)}
 ${engine.gameOver ? this.renderFinal(engine) : ''}
         ${this.renderReady(engine)}${engine.gameOver && !table.on(engine) && !this.friends ? '<p class="r-try">This is the simple game. Full riichi adds calling runs, riichi, scoring patterns and bonus tiles. <button type="button" class="lk-btn" data-mp="riichi">Try full riichi</button> <a href="learn.html#more">Lessons on full riichi</a></p>' : ''}
       </div></div>`;
@@ -433,11 +438,17 @@ ${engine.gameOver ? this.renderFinal(engine) : ''}
     if (ready[this.seat]) return `${over && this.friends ? lasting.score() : ''}<p class="ready" tabindex="-1" role="status">Waiting for ${list(slow) || 'the others'}.${over ? '' : ' The next round is dealt when everyone is ready, or within a minute.'}</p>${over && this.friends && lasting.button() ? `<div class="next">${lasting.button()}</div>` : ''}`;
     const note = !quick.length ? '' : `<span>${list(quick)} ${over ? 'would like to play again.' : `${are(quick)} ready. The next round is dealt within a minute.`}</span>`;
     if (over && this.friends) return `${lasting.score()}<div class="next">${this.renderAfter(ready)}${note}</div>`;
-    return `<div class="next"><button class="lk-btn primary" data-act="next">${over ? 'Play again' : slow.length || quick.length ? 'Ready for the next round' : 'Deal the next round'}</button>${note}</div>`;
+    return `<div class="next"><button class="lk-btn primary" data-act="next">${over ? 'Play again' : slow.length || quick.length ? 'Ready for the next round' : 'Deal the next round'}</button>${over ? this.renderReview(engine) : ''}${note}</div>`;
   },
   // The buttons once a game with friends is over
   renderAfter(ready) {
-    return `${ready[this.seat] ? '' : '<button class="lk-btn primary" data-act="next">Play again</button>'}${lasting.button()}${net.friends('after', mp.seats.map(s => s.cid).filter(c => c && c !== net.id))}${reactions.thanks()}`;
+    return `${ready[this.seat] ? '' : '<button class="lk-btn primary" data-act="next">Play again</button>'}${this.renderReview(this.state)}${lasting.button()}${net.friends('after', mp.seats.map(s => s.cid).filter(c => c && c !== net.id))}${reactions.thanks()}`;
+  },
+
+  // A finished game can be looked back at, if this browser could keep it. With friends it opens beside the table
+  renderReview(engine) {
+    const item = engine.moves && kept.finished().reverse().find(g => g.scores.join() === engine.scores.join() && g.moves.length === engine.moves.length);
+    return item ? `<a class="lk-btn" href="review.html?game=${Number(item.when)}" ${this.friends ? 'target="_blank"' : ''}>Review this game</a>` : '';
   },
 
   renderClosing(engine) {

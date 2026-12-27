@@ -60,7 +60,7 @@ const players = (() => {
   function chance(v, away, u, tune) {
     let row = null;
     for (let s = 0; s <= away; s++) {
-      const r = Math.min(.8, (s === away ? u : USUAL[s] * tune.pace) / 70), next = row;
+      const r = Math.min(.8, (s === away ? u : USUAL[Math.min(6, s)] * tune.pace) / 70), next = row;
       row = new Array(v.turns + 1).fill(0);
       for (let j = 1; j <= v.turns; j++) row[j] = r * (s ? next[j - 1] : 1) + (1 - r) * tune.slow * row[j - 1];
     }
