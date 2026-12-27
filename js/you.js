@@ -42,6 +42,18 @@
     return `<h2>Your games</h2><p>${how}</p>
       ${here.length ? `<ul class="yo-games">${here.map(g => `<li><img src="../icons/${g.game}.svg" alt=""><div><a href="../${g.game}/"><strong>${GAMES[g.game]}</strong></a>${line(g)}${g.review ? `<a class="again" href="../${g.game}/review.html">Review ${g.review === g.finished ? (g.review === 1 ? 'it' : 'them') : `the last ${g.review}`}</a>` : g.lessons && g.lessons < g.of ? `<a class="again" href="../${g.game}/learn.html">Carry on learning</a>` : ''}</div></li>`).join('')}</ul>` : ''}`;
   }
+  // The best bird you have been in each game (gamecard.js). It is counted when you review a game
+  const some = g => g[0].toUpperCase() + g.slice(1), flock = (birds, tag = 'ul') => `<${tag} class="yo-birds">${Object.keys(GAMES).filter(g => birds && gamecard.RANK.includes(birds[g])).map(g => `<li>${gamecard.portrait(birds[g])}<strong>${some(birds[g])}</strong><span>${GAMES[g]}</span></li>`).join('')}</${tag}>`;
+  const birds = () => {
+    const mine = gamecard.best(), any = Object.keys(GAMES).some(g => mine[g]);
+    return `<h2>Your best birds</h2><p>${any ? 'A review tells you which bird you played like. This is the best you have been in each game.' : 'A review tells you which bird you played like. Review a finished game, and the best you have been in it is kept here.'}</p>${any ? flock(mine) : ''}
+      <details><summary>What the birds mean</summary><p>From the best down:</p><ol>${gamecard.RANK.map(b => `<li>${gamecard.WHY[b]}</li>`).join('')}</ol></details>`;
+  };
+  // One duck for each game, earned in its lessons (ducks.js)
+  const flotilla = () => `<h2>Your ducks</h2><p>Finish all the lessons of a game to earn its duck, and send it when you play that game with a friend.</p><ul class="yo-ducks">${Object.keys(GAMES).map(g => {
+    const { done, of } = ducks.learned(g), has = done === of;
+    return `<li class="${has ? '' : 'grey'}"><a href="../${g}/learn.html">${ducks.tile(ducks.of(g))}<strong>${GAMES[g]}</strong></a><span>${has ? 'Yours' : `${done} of ${of} lessons`}</span></li>`;
+  }).join('')}</ul>`;
   // The games in this browser go to your account
   async function settle() {
     const { me } = page;
@@ -77,7 +89,7 @@
     const again = who && [...box.querySelectorAll('button')].find(b => b.dataset.do === who[0] && b.dataset.who === who[1]);
     if (again) again.focus({ preventScroll: true });
   }
-  const PEOPLE = ['friends', 'asks', 'asked', 'blocked', 'link', 'findable', 'online', 'favourites', 'finished'];
+  const PEOPLE = ['friends', 'asks', 'asked', 'blocked', 'link', 'findable', 'online', 'birds', 'favourites', 'finished'];
   // r: what the server says about you and others
   function know(r, me = page.me) {
     if (page.me !== me || !me) return;
@@ -88,11 +100,12 @@
     if (first) { if (!page.editing) render(); } else { redraw(); recount(); }
     people.mark();
   }
-  const seen = me => `Friends see your name, username and picture${most(me.favourites) ? `, and the games you play most: ${most(me.favourites)}` : ', and the games you play most once you have finished some'}.`;
+  const seen = me => `Friends see your name, username and picture${most(me.favourites) ? `, and the games you play most: ${most(me.favourites)}` : ', and the games you play most once you have finished some'}${me.birds ? ', and your best bird in each game' : ''}.`;
   function recount() {
     if (document.getElementById('seen')) document.getElementById('seen').textContent = seen(page.me);
     const box = document.getElementById('played'), html = games();
     if (box && box.dataset.now !== html) { box.innerHTML = html; box.dataset.now = html; }
+    for (const [id, make] of [['birds', birds], ['ducks', flotilla]]) { const el = document.getElementById(id), now = make(); if (el && el.dataset.now !== now) { el.innerHTML = now; el.dataset.now = now; } }
   }
   async function refresh() {
     const { me } = page;
@@ -107,7 +120,7 @@
       const d = document.createElement('dialog');
       d.className = `lk-ask lk-paper yo-card ${look}`;
       d.setAttribute('aria-label', f.name);
-      d.innerHTML = `<div class="yo-face">${pictures.draw(f.picture)}<div><h2>${clean(f.name)}</h2><p>@${clean(f.username)}</p></div></div>${line.filter(l => l && l.length).map(l => (Array.isArray(l) ? `<ul>${l.map(x => `<li>${clean(x)}</li>`).join('')}</ul>` : `<p>${clean(l)}</p>`)).join('')}
+      d.innerHTML = `<div class="yo-face">${pictures.draw(f.picture)}<div><h2>${clean(f.name)}</h2><p>@${clean(f.username)}</p></div></div>${line.filter(l => l && (l.html || l.length)).map(l => (l.html ? l.html : Array.isArray(l) ? `<ul>${l.map(x => `<li>${clean(x)}</li>`).join('')}</ul>` : `<p>${clean(l)}</p>`)).join('')}
         <form method="dialog">${buttons.filter(Boolean).map(([value, label], i) => `<button class="lk-btn ${i || look ? '' : 'primary'}" value="${value}">${label}</button>`).join('')}</form>`;
       d.addEventListener('close', () => { d.remove(); done(d.returnValue); });
       document.body.append(d);
@@ -121,7 +134,7 @@
   // how: what you are to each other, as the server says
   async function show(f, how) {
     const CARD = {
-      friend: [[doing(f) !== `@${f.username}` && doing(f), most(f.favourites) && `Plays most: ${most(f.favourites)}`, tally(f).length && 'Games you two have finished', tally(f)], [f.here ? ['play', 'Invite to a game'] : null, ['', 'Close'], ['unfriend', 'Remove friend'], ['block', 'Block']]],
+      friend: [[doing(f) !== `@${f.username}` && doing(f), most(f.favourites) && `Plays most: ${most(f.favourites)}`, Object.keys(f.birds || {}).length > 0 && { html: `<p>Best bird in each game</p>${flock(f.birds)}` }, tally(f).length && 'Games you two have finished', tally(f)], [f.here ? ['play', 'Invite to a game'] : null, ['', 'Close'], ['unfriend', 'Remove friend'], ['block', 'Block']]],
       asks: [['They would like to be friends.'], [['yes', 'Yes, be friends'], ['no', 'No'], ['block', 'Block']]],
       asked: [['You have asked to be friends. They have not answered yet.'], [['', 'Close']]],
       none: [[], [['ask', 'Ask to be friends'], ['', 'Close'], ['block', 'Block']]],
@@ -165,10 +178,12 @@
       ${page.editing ? `<div class="lk-paper yo-edit"><h2>Change your profile</h2><form class="yo-form" data-form="edit">${about(me)}${wrong()}<div class="yo-buttons"><button class="lk-btn primary">Save</button><button type="button" class="lk-btn" data-do="keep">Keep it as it was</button></div></form></div>` : ''}
       <div class="yo-cols"><div><div id="people"></div>
         <section id="played">${games()}</section>
+        <section id="birds">${birds()}</section>
+        <section id="ducks">${flotilla()}</section>
       </div><div class="yo-side">
         ${me.friends ? `<section><h2>Add a friend</h2><p>Send them your link. You become friends when they open it and say yes.</p><div class="yo-buttons" style="margin-top:10px"><button type="button" class="lk-btn primary" data-do="copy">Copy my friend link</button><button type="button" class="yo-link" data-do="relink">Make a new link</button></div>
           <form data-form="find"><label class="head" for="find">Or look them up by username</label><div class="yo-row"><input id="find" name="friend" type="search" enterkeyhint="search" maxlength="21" required autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off" data-1p-ignore data-lpignore="true"><button class="lk-btn">Look up</button></div>${wrong()}</form></section>
-        <section><h2>What others see</h2><p id="seen">${seen(me)}</p><div class="yo-set">${tick('findable', me.findable, 'People can find me by my username')}${tick('online', me.online, 'Friends can see when I am here')}</div>
+        <section><h2>What others see</h2><p id="seen">${seen(me)}</p><div class="yo-set">${tick('findable', me.findable, 'People can find me by my username')}${tick('online', me.online, 'Friends can see when I am here')}${tick('birds', me.birds, 'Friends can see my best birds')}</div>
           ${me.blocked.length ? `<h3>Blocked</h3><ul class="yo-blocked">${me.blocked.map(f => `<li><span>${clean(f.name)} (@${clean(f.username)})</span><button type="button" class="yo-link" data-do="unblock" data-who="${clean(f.username)}">Unblock</button></li>`).join('')}</ul>` : ''}</section>` : ''}
         <section><h2>Your account</h2><div class="yo-acts">${me.owner ? '<a class="lk-btn" href="../stats/">Visitors and games</a>' : ''}<button type="button" class="lk-btn" data-do="out">Sign out</button><button type="button" class="lk-btn" data-do="download">Download my data</button><button type="button" class="lk-btn" data-do="remove">Delete my account</button></div>
           <p style="margin-top:14px"><a href="../privacy/">What we keep about you</a></p></section>
@@ -267,7 +282,7 @@
 
   main.addEventListener('change', async e => {
     const { name, checked } = e.target;
-    if (!['findable', 'online'].includes(name)) return;
+    if (!['findable', 'online', 'birds'].includes(name)) return;
     try { know(await people.ask('set', { [name]: checked })); } catch (err) { e.target.checked = !checked; await lake.tell(say(err)); }
   });
   addEventListener('hashchange', () => (page.me ? invited() : greet()));

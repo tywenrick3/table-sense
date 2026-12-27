@@ -1,5 +1,6 @@
 // react.js — quick reactions at a table with friends: a duck that says Hello, Ouch, Oops,
-// Thinking or, once the game is over, Good game. There is nothing to type. A reaction is
+// Thinking or, once the game is over, Good game, and one that belongs to the game and has to
+// be earned in its lessons (ducks.js). There is nothing to type. A reaction is
 // only its number in the list in ducks.js, sent past the game to everyone at the table (net.js).
 //
 // The duck comes up large beside whoever sent it, for everyone to see, with a sound of its own.
@@ -19,7 +20,8 @@
 const reactions = (() => {
   const REST = 3000, SHOWN = 3400, HELLO = 0, GAME = 4, draw = ducks.tile, known = i => Number.isInteger(i) && i >= 0 && i < ducks.count;
   const safe = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-  let others = [], me = 0, over = false, ready = false, said = null, thanked = false; // said: what you sent last, while the duck rests
+  const GAMES_OWN = ducks.of((location.pathname.match(/\/(\w+)\/(?:index\.html)?$/) || [])[1]); // the duck of this game
+  let others = [], me = 0, over = false, ready = false, said = null, thanked = false, told = false; // said: what you sent last, while the duck rests
   const heard = new Map(); // cid -> when we last showed something of theirs
   let hidden = new Set();
   try { hidden = new Set(JSON.parse(sessionStorage.getItem('ts-quiet')) || []); } catch (err) { /* off */ }
@@ -40,12 +42,15 @@ const reactions = (() => {
   const on = () => here().length > 0;
   let drawn = '';
   function show() {
+    const own = GAMES_OWN < 0 ? null : ducks.learned(ducks.sound(GAMES_OWN)), yours = own && own.done === own.of, left = own && own.of - own.done;
     const first = over ? GAME : HELLO, list = on() ? [first, 6, 5, 1, 2, 3] : [];
-    const html = list.map(i => `<button type="button" data-react="${i}"${said !== null ? ' aria-disabled="true"' : ''}>${draw(i)}<span>${said === i ? 'Sent' : ducks.word(i)}</span></button>`).join('');
+    const html = list.map(i => `<button type="button" data-react="${i}"${said !== null ? ' aria-disabled="true"' : ''}>${draw(i)}<span>${said === i ? 'Sent' : ducks.word(i)}</span></button>`).join('')
+      + (!list.length || !own ? '' : yours ? `<button type="button" class="own" data-react="${GAMES_OWN}"${said !== null ? ' aria-disabled="true"' : ''}>${draw(GAMES_OWN)}<span>${said === GAMES_OWN ? 'Sent' : ducks.word(GAMES_OWN)}</span></button>`
+        : `<button type="button" class="own locked" data-locked aria-expanded="${told}">${draw(GAMES_OWN)}<span>Finish the lessons and this duck is yours. ${left} to go.</span></button>${told ? `<p class="rx-told">Finish the lessons and this duck is yours. ${left} to go.</p>` : ''}`);
     const hide = list.length ? here().map(o => `<button type="button" data-quiet="${safe(o.cid)}">${hidden.has(o.cid) ? 'Show' : 'Hide'} ${safe(o.name)}’s reactions</button>`).join('') : '';
     if (html + hide === drawn) return;
     drawn = html + hide;
-    const was = [row, quiet].some(el => el.contains(document.activeElement)) && document.activeElement, key = was && (was.dataset.react ? `[data-react="${was.dataset.react}"]` : `[data-quiet="${was.dataset.quiet}"]`);
+    const was = [row, quiet].some(el => el.contains(document.activeElement)) && document.activeElement, key = was && (was.dataset.locked !== undefined ? '[data-locked]' : was.dataset.react ? `[data-react="${was.dataset.react}"]` : `[data-quiet="${was.dataset.quiet}"]`);
     row.innerHTML = html;
     quiet.innerHTML = hide;
     tray.hidden = !html;
@@ -64,6 +69,7 @@ const reactions = (() => {
   }
   function say(i) {
     if (said !== null || !known(i) || !on()) return;
+    told = false;
     said = i;
     net.send(null, { type: 'react', n: i });
     appear(me, i);
@@ -152,7 +158,7 @@ const reactions = (() => {
     up.set(seat, el);
     covered();
     stage.append(el);
-    if (typeof sfx !== 'undefined') sfx.play('duck', { option: ducks.sound(i) });
+    if (typeof sfx !== 'undefined') for (const one of ducks.heard(i)) sfx.play(...one);
     setTimeout(() => { if (up.get(seat) === el) clear(seat); }, SHOWN);
     return true;
   }
@@ -184,8 +190,9 @@ const reactions = (() => {
   }
 
   document.addEventListener('click', e => {
-    const b = e.target.closest('[data-react], [data-quiet]');
+    const b = e.target.closest('[data-react], [data-quiet], [data-locked]');
     if (!b) return;
+    if (b.dataset.locked !== undefined) { told = !told; show(); return; }
     if (b.dataset.thanks !== undefined) { thank(); return; }
     if (b.dataset.react) { say(Number(b.dataset.react)); return; }
     const cid = b.dataset.quiet;

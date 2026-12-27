@@ -126,6 +126,15 @@ with tempfile.TemporaryDirectory() as d:
     now[0] += 700
     a.sync(f1, 0, [{'what': 'played', 'body': {'when': i + 1, 'game': 'go' if i % 3 else 'chess', 'x': 1}} for i in range(9)] + [{'what': 'played', 'body': {'when': 50, 'game': 'tennis'}}, G(1), G(2, 'bg-finished')])
     ok(a.company(f1)['favourites'] == [{'game': 'go', 'n': 6}, {'game': 'chess', 'n': 3}, {'game': 'backgammon', 'n': 1}] and a.company(f1)['finished'] == {'go': 6, 'chess': 3, 'backgammon': 1} and 'finished' not in str(a.company(f1)['friends']) and not any(r['what'] == 'played' for r in a.sync(f1, 0, [])['rows']), 'the games played most')
+    B = lambda v: a.sync(f2, 0, [{'what': 'birds', 'body': v}])
+    do(f1, 'ask', 'gus'); do(f2, 'ask', 'fay'); gus = lambda: next(f['birds'] for f in a.company(f1)['friends'] if f['username'] == 'gus')
+    ok(gus() == {} and a.company(f2)['birds'] is True, 'no birds yet')
+    B({'chess': 'swan', 'go': 'goose', 'durak': 'cormorant'}); ok(gus() == {'chess': 'swan'}, 'a friend sees the best birds, but not those that blunder')
+    B({'chess': 'owl', 'go': 'owl'}); B({'chess': 'crane'}); ok(gus() == {'chess': 'crane', 'go': 'owl'}, 'and they only get better')
+    for v in ({'chess': 'dragon'}, {'tennis': 'swan'}, {'chess': ['swan']}, {'chess': None}, ['swan'], 'swan', None): B(v)
+    ok(gus() == {'chess': 'crane', 'go': 'owl'}, 'nothing that is not a bird or a game')
+    a.choose(f2, {'birds': False}); ok(gus() == {} and a.company(f2)['birds'] is False, 'unless they would rather not show them'); a.choose(f2, {'birds': True})
+    do(f1, 'unfriend', 'gus')
     with a.db:
         for i in range(210): a.db.execute("INSERT INTO people (id, mail, username, handle, name, picture, since) VALUES (?, ?, ?, ?, 'N', 'boat', '')", (5000 + i, f'm{i}', f'many{i}', f'many{i}'))
         a.db.executemany('INSERT INTO asks (person, whom, day) VALUES (?, ?, ?)', [(5000 + i, f3, a.today()) for i in range(100)])

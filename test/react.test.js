@@ -15,6 +15,7 @@ const world = {
   document: { createElement: make, body: { ...make(), append(...all) { this.children.push(...all); for (const x of all) x.parent = this; }, dataset: {} }, activeElement: null, createRange: () => ({ selectNodeContents(el) { this.el = el; }, getBoundingClientRect() { return this.el.getBoundingClientRect(); } }), getElementById: make, querySelector: s => (s === '#scene, #shore' ? scene || { getBoundingClientRect: () => rect(0, 0, 0, 0) } : s === '[data-dock=""]' ? duck : /^\[data-duck=/.test(s) ? seats.find(x => s.includes(`"${x.dataset.duck}"`)) || null : docks[s] || null), querySelectorAll: s => (s === '[data-duck]' ? seats : []), addEventListener: (k, f) => { press[k] = f; } },
   sessionStorage: { getItem: k => stored[k] || null, setItem: (k, v) => { stored[k] = v; } },
   net: { peers: ['me', 'ana', 'door'], send: (to, data) => sent.push([to, data]) }, strip: { done() {}, show() {} },
+  location: { pathname: '/chess/' }, localStorage: { getItem: k => stored[k] || null },
   setTimeout: (f, ms) => timers.push([now + ms, f]), Date: { now: () => now }, innerWidth: 390, innerHeight: 800, scrollX: 0, scrollY: 0,
 };
 const start = () => new Function(...Object.keys(world), `${read('js/ducks.js')}\n${read('js/react.js')}\nreturn reactions;`)(...Object.values(world));
@@ -31,6 +32,8 @@ r.hear('ana', 1);
 click({ react: '1' });
 assert(!shown() && !sent.length, 'and nothing comes or goes');
 
+table();
+const before = { html: r.row.innerHTML };
 // Sending: one small message with only a number, and then a rest
 table();
 assert(/Hello/.test(r.row.innerHTML) && !/Good game/.test(r.row.innerHTML) && !/Ana<b>/.test(r.quiet.innerHTML), 'the ducks, and names are made safe');
@@ -43,7 +46,7 @@ assert(sent.length === 2, 'and again after three seconds');
 later(3000);
 
 // Hearing: only people at the table, only what is in the list, and not too often
-for (const n of [-1, 7, 1.5, '1', null, undefined, {}]) r.hear('ana', n);
+for (const n of [-1, 14, 1.5, '1', null, undefined, {}]) r.hear('ana', n);
 r.hear('door', 1);
 r.hear('stranger', 1);
 assert(!shown(), 'nothing from strangers, and nothing that is not in the list');
@@ -133,6 +136,22 @@ assert(near(place('ledge right 100px'), 14, 160, 96) && /named/.test(stage.child
 later(3400);
 r.update(null);
 assert(!r.on() && !r.row.innerHTML, 'and nothing is left when you leave the table');
+
+// The duck of the game: locked until you have done its lessons. Anyone hears it
+assert(/data-locked/.test(before.html) && /16 to go/.test(before.html) && !/data-react="12"/.test(before.html), 'locked at first');
+later(9000);
+stored['ts-learn-chess'] = JSON.stringify({ done: Array.from({ length: 15 }, (_, i) => i) });
+r = start();
+r.update({ others: [{ cid: 'ana', name: 'Ana', seat: 1 }], me: 0, over: false });
+assert(/ 1 to go/.test(r.row.innerHTML) && !/rx-told/.test(r.row.innerHTML), 'one to go');
+sent.length = 0;
+click({ locked: '' });
+assert(/rx-told/.test(r.row.innerHTML) && !sent.length, 'pressing it says what to do, and sends nothing');
+stored['ts-learn-chess'] = JSON.stringify({ done: Array.from({ length: 16 }, (_, i) => i) });
+r.update({ others: [{ cid: 'ana', name: 'Ana', seat: 1 }], me: 0, over: false });
+assert(/data-react="12"/.test(r.row.innerHTML) && !/data-locked|rx-told/.test(r.row.innerHTML), 'yours');
+click({ react: '12' });
+assert(JSON.stringify(sent) === '[[null,{"type":"react","n":12}]]', 'and it can be sent');
 
 // Every table loads it, after the messages it needs
 for (const g of ['mahjong', 'backgammon', 'cribbage', 'hanafuda', 'go', 'chess', 'durak']) {

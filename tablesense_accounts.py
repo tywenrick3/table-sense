@@ -23,7 +23,7 @@ kept, only a keyed fingerprint of it, enough to know it when it is typed again.
   POST /api/me/decline   {"username"}                          say no to their invitation
   POST /api/me/uninvite  {}                                    take back the invitations you sent
   POST /api/me/result    {"room", "game", "id", "with"}        a game with friends is over; with: [[peer, "me", "them" or ""]], who won
-  POST /api/me/set       {"findable", "online"}
+  POST /api/me/set       {"findable", "online", "birds"}
   POST /api/me/link      {}                                    a new friend link; the old one stops working
   POST /api/me/out       {}                                     sign out in this browser
   POST /api/me/delete    {}
@@ -98,6 +98,7 @@ FINISHED = {'bg-finished', 'chess-finished', 'cribbage-finished', 'durak-finishe
 LEARN = {f'learn-{g}' for g in ('mahjong', 'backgammon', 'cribbage', 'hanafuda', 'go', 'chess', 'durak')}
 SOLVED = {'chess-solved'}
 PLAYED = {'played'}          # which game, and when it ended. Only the server uses this
+BIRDS = ('crane', 'swallow', 'swan', 'sandpiper', 'owl', 'kingfisher', 'cormorant', 'goose')  # what a review says you played like, the best first (js/gamecard.js)
 GAMES = tuple(sorted(g[6:] for g in LEARN))
 SETTINGS = {'bg-prefs', 'bg-score', 'cribbage-prefs', 'hanafuda-prefs', 'go-prefs', 'chess-prefs', 'durak-prefs', 'mahjong-prefs', 'mj-coach'}
 
@@ -180,6 +181,11 @@ def whole(n, most):
     return type(n) is int and 0 <= n <= most
 
 
+def best(a, b):
+    """The better bird in each game."""
+    return {g: min((x[g] for x in (a, b) if g in x), key=BIRDS.index) for g in sorted({*a, *b})}
+
+
 def tidy(m):
     """One thing a browser wants kept: (what, when, value), or None if it is not what it should be."""
     if not isinstance(m, dict) or not isinstance(m.get('what'), str):
@@ -201,6 +207,10 @@ def tidy(m):
         if not isinstance(v, list) or len(v) > 200 or not all(isinstance(i, str) and len(i) <= 40 for i in v):
             return None
         most = 60000
+    elif what == 'birds':
+        if not isinstance(v, dict) or any(g not in GAMES or b not in BIRDS for g, b in v.items()):
+            return None
+        v, most = dict(sorted(v.items())), MAX_BODY
     elif what in SETTINGS:
         if not isinstance(v, str):
             return None
@@ -259,6 +269,9 @@ class Accounts:
         self.db.execute('PRAGMA foreign_keys = ON')
         self.db.execute('PRAGMA secure_delete = ON')  # what is deleted is written over
         self.db.executescript(TABLES)
+        if not any(r[1] == 'birds' for r in self.db.execute('PRAGMA table_info(social)')):  # added later
+            with self.db:
+                self.db.execute('ALTER TABLE social ADD COLUMN birds INTEGER NOT NULL DEFAULT 1')
         path = os.path.join(folder, 'accounts.key')
         if not os.path.exists(path):
             if self.count():
@@ -480,6 +493,8 @@ class Accounts:
                         new = {**v, 'done': sorted({*v['done'], *json.loads(old[0])['done']})}
                     elif old and what in SOLVED:
                         new = list(dict.fromkeys([*json.loads(old[0]), *v]))[-200:]
+                    elif old and what == 'birds':
+                        new = best(json.loads(old[0]), v)
                     if new == v:
                         own.add((what, at))
                     if not old or pack(new) != old[0]:
@@ -748,7 +763,7 @@ class Accounts:
                 raise Refused('slow', 429)
             self.social(me)
             with self.db:
-                for k in ('findable', 'online'):
+                for k in ('findable', 'online', 'birds'):
                     if isinstance(m.get(k), bool):
                         self.q(f'UPDATE social SET {k} = ? WHERE person = ?', int(m[k]), me)
 
@@ -790,13 +805,21 @@ class Accounts:
         """The three they have finished most of, for their friends."""
         return [{'game': g, 'n': k} for g, k in sorted(self.finished(person).items(), key=lambda x: (-x[1], x[0]))[:3]]
 
+    def shows_birds(self, person):
+        return bool((self.one('SELECT birds FROM social WHERE person = ?', person) or (1,))[0])
+
+    def flock(self, person):
+        """The best bird somebody has been in each game, for their friends. Those that blunder are left out."""
+        row = self.shows_birds(person) and self.one("SELECT body FROM kept WHERE person = ? AND what = 'birds' AND at = 0", person)
+        return {g: b for g, b in (json.loads(row[0]) if row else {}).items() if b not in ('cormorant', 'goose')}
+
     def company(self, me):
         """All that the page about you says about other people."""
         with self.lock:
             link, findable, online, _ = self.social(me)
             now, since, friends = self.clock(), self.today() - ASK_DAYS, []
             for (p,) in self.q('SELECT friend FROM friends WHERE person = ?', me).fetchall():
-                f = {**self.card(p), 'favourites': self.favourites(p), 'together': self.together(me, p)}
+                f = {**self.card(p), 'favourites': self.favourites(p), 'birds': self.flock(p), 'together': self.together(me, p)}
                 sent = self.invitation(me, p)
                 if sent:
                     f['invited'] = 'no' if sent['no'] else 'yes'
@@ -814,7 +837,7 @@ class Accounts:
                     # asked at a table, without knowing the username of somebody who does not want to be found by it
                     'asked': [c if self.social_findable(p) else {**c, 'username': ''} for (p,) in self.q('SELECT whom FROM asks WHERE person = ? AND day > ? ORDER BY day', me, since).fetchall() for c in [self.card(p)]],
                     'blocked': cards('SELECT whom FROM blocks WHERE person = ?', me),
-                    'link': link, 'findable': bool(findable), 'online': bool(online), 'favourites': self.favourites(me), 'finished': self.finished(me)}
+                    'link': link, 'findable': bool(findable), 'online': bool(online), 'birds': self.shows_birds(me), 'favourites': self.favourites(me), 'finished': self.finished(me)}
 
     # ---- for the owner ----
     def owns(self, person):
@@ -890,7 +913,7 @@ class Accounts:
         c = self.company(person)
         names = lambda k: [p['username'] for p in c[k]]
         people = {'friends': names('friends'), 'requests to you': names('asks'), 'requests from you': [p['username'] or p['name'] for p in c['asked']], 'blocked': names('blocked'), 'friend link': c['link'],
-                  'can be found by username': c['findable'], 'friends see when you are here': c['online']}
+                  'can be found by username': c['findable'], 'friends see when you are here': c['online'], 'friends see your best birds': c['birds']}
         return {'profile': profile, 'games, lessons and settings': kept, 'people': people, 'games with friends': games, 'devices': [{'last visit': time.strftime('%Y-%m-%d', time.gmtime(s))} for s in seen],
                 'email': 'Not kept. We only have a scrambled form of it, which recognises you when you sign in.'}
 

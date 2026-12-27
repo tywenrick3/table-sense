@@ -44,6 +44,19 @@ const gamecard = (() => {
       : n.blunder < many ? 'cormorant' : 'goose';
   }
 
+  // The best bird you have been in each game is kept, for the page about you (you.js) and for your
+  // account (sync.js, tablesense_accounts.py: they have the same list). The best comes first
+  const RANK = ['crane', 'swallow', 'swan', 'sandpiper', 'owl', 'kingfisher', 'cormorant', 'goose'];
+  const isBird = b => typeof b === 'string' && RANK.includes(b);
+  function best() {
+    try { const all = JSON.parse(localStorage.getItem('ts-birds')); return all && typeof all === 'object' && !Array.isArray(all) ? Object.fromEntries(Object.entries(all).filter(([, b]) => isBird(b))) : {}; } catch (err) { return {}; }
+  }
+  function remember(game, bird) {
+    const all = best(), g = game.toLowerCase();
+    if (!isBird(bird) || (all[g] && RANK.indexOf(all[g]) <= RANK.indexOf(bird))) return;
+    try { localStorage.setItem('ts-birds', JSON.stringify({ ...all, [g]: bird })); } catch (err) { /* storage is off */ }
+  }
+
   // ---- the birds: the bird itself is in a box 120 by 90, and what is behind and before it in one 360 by 160 ----
   const BIRDS = {
     swan: { sky: '#c9dae0', far: '#adc6cf', hills: '#8fb0b8', water: ['#7fb0b8', '#6fa3ab', '#d3e6e4'],
@@ -103,6 +116,12 @@ const gamecard = (() => {
       <path d="M22 110H50M34 116H48M300 108H336M312 114H330" fill="none" stroke="${light}" stroke-width="2" stroke-linecap="round"/>${b.back}<g transform="translate(92 .5) scale(1.467)">${b.bird}</g>${b.front}${stones}</svg>`;
   }
 
+  // Only the bird, on its water, for a small picture
+  function portrait(bird) {
+    const b = BIRDS[bird], [near, deep, light] = b.water;
+    return `<svg class="gc-bird" viewBox="-8 -6 136 102" aria-hidden="true"><path d="M-8 -6H128V96H-8Z" fill="${b.sky}"/><path d="M-8 72V52Q22 40 54 52T128 46V72Z" fill="${b.far}"/><path d="M-8 72V61Q30 50 66 60T128 56V72Z" fill="${b.hills}"/><path d="M-8 68H128V96H-8Z" fill="${near}"/><path d="M-8 84Q60 80 128 84V96H-8Z" fill="${deep}"/><path d="M-2 78H14M100 77H122" stroke="${light}" stroke-width="2" stroke-linecap="round"/>${b.bird}</svg>`;
+  }
+
   // What the word means, beside the first blunder anyone sees. id is that move
   function blunder(id, thing = 'move') {
     try {
@@ -115,6 +134,7 @@ const gamecard = (() => {
   // Everything the card says, from: game, its name; bird; list, the names of your moves; accuracy; before,
   // the accuracy of the games before; won, or null for a draw; moves, how many in all, and word what they are; thing, what this game calls a move; them, the other player; ended, how it ended in words, where nobody simply won
   function facts({ game, bird, list, accuracy, before, won, moves, word = 'move', thing = 'move', them, ended }) {
+    if (accuracy !== null) remember(game, bird);
     const all = tally(list), count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
     const said = ['brilliant', 'great', 'mistake', 'blunder'].filter(x => all[x]).map(x => count(all[x], x === 'mistake' || x === 'blunder' ? x : `${x} move`)), words = said.length < 2 ? said.join('') : `${said.slice(0, -1).join(', ')} and ${said[said.length - 1]}`;
     const line = who => `${words ? `${words}. ` : ''}${ended ? ended : won === null ? `A draw after ${count(moves, word)}` : `${won ? 'You' : who} won in ${count(moves, word)}`}.`;
@@ -161,7 +181,7 @@ const gamecard = (() => {
     setTimeout(() => URL.revokeObjectURL(a.href), 10000);
   }
 
-  return { ENOUGH, NAMES, tally, bird, BIRDS, WHY, mark, table, scene, facts, summary, blunder, picture, longest, title };
+  return { ENOUGH, NAMES, RANK, best, remember, portrait, tally, bird, BIRDS, WHY, mark, table, scene, facts, summary, blunder, picture, longest, title };
 })();
 
 if (typeof module !== 'undefined') module.exports = gamecard;

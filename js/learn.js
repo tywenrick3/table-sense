@@ -15,7 +15,7 @@
 //   further     { heading, count, ready } for the later lessons, where a game has its own words for them.
 //               A later lesson with begins: { heading, count, ready } starts another group of its own
 // learn.html#more opens the first of the later lessons not done yet, and #lesson-16 opens that one,
-// without losing your place. ?back=GAME.MOVE adds the way back to a review (js/card.js)
+// without losing your place. Doing them all earns the duck of the game (js/ducks.js). ?back=GAME.MOVE adds the way back to a review (js/card.js)
 // })
 
 const learn = {
@@ -45,6 +45,22 @@ const learn = {
     const now = () => at < total && !rest && game.lessons[at].steps[step];
     const waiting = () => { const s = now(); return s && (s.options || s.task) && !state.right; };
 
+    // The duck of this game, under the lessons: grey until it is yours, and then it comes up when you press it
+    const name = game.key.replace('ts-learn-', ''), own = typeof ducks === 'undefined' ? -1 : ducks.of(name), called = name === 'go' ? 'Go' : name;
+    const swims = () => `<span class="rx-big still rx-${ducks.sound(own)}"><span class="rx-cut">${ducks.big(own)}</span>${ducks.rings}</span>`;
+    const prize = document.createElement('section');
+    let won = false; // it has just become yours
+    prize.className = 'ln-duck';
+    if (own >= 0) $('lessons').closest('nav').after(prize);
+    function duck() {
+      if (own < 0) return;
+      const left = total - done.size, html = left ? `<span class="ln-grey">${ducks.tile(own)}</span><p>Finish all ${total} lessons and this duck is yours, to send when you play ${called} with a friend. ${left} to go.</p>`
+        : `<button type="button" data-swim aria-label="Show the ${called} duck">${swims()}</button><p>The ${called} duck is yours. Send it when you play ${called} with a friend.</p>`;
+      if (prize.dataset.left !== String(left)) { prize.innerHTML = html; prize.dataset.left = left; }
+    }
+    function quack() { if (typeof sfx !== 'undefined') { sfx.prepare('duck'); for (const one of ducks.heard(own)) sfx.play(...one); } }
+    prize.addEventListener('click', e => { const b = e.target.closest('[data-swim]'); if (b) { b.innerHTML = swims(); quack(); } });
+
     function show() {
       state = {};
       const turn = state;
@@ -53,6 +69,7 @@ const learn = {
       panel();
       list();
       save();
+      duck();
     }
 
     // What is said about your answer may be below the edge of a small screen, or behind the buttons there
@@ -61,11 +78,12 @@ const learn = {
       if (state.text && p.getBoundingClientRect().bottom > innerHeight) p.scrollIntoView({ block: 'end', behavior: lake.calm.matches ? 'auto' : 'smooth' });
     }
 
+    const yours = () => (won ? `<div class="ln-won">${swims()}<div><h2>The ${called} duck is yours</h2><p>Send it when you play ${called} with a friend.</p></div></div>` : '');
     function panel() {
       const s = now();
       if (!s) {
         const { title, text, links } = finished(at);
-        $('panel').innerHTML = `<h2>${title}</h2><p>${text}</p><div class="ln-buttons">${links.map(([label, to], i) => `<a class="lk-btn ${i ? '' : 'primary'}" href="${to}">${label}</a>`).join('')}${rest ? '<button type="button" class="lk-btn" data-go="on">More lessons</button>' : ''}<a class="lk-btn" href="../">Choose another game</a></div>`;
+        $('panel').innerHTML = `${yours()}<h2>${title}</h2><p>${text}</p><div class="ln-buttons">${links.map(([label, to], i) => `<a class="lk-btn ${i ? '' : 'primary'}" href="${to}">${label}</a>`).join('')}${rest ? '<button type="button" class="lk-btn" data-go="on">More lessons</button>' : ''}<a class="lk-btn" href="../">Choose another game</a></div>`;
         return;
       }
       const n = game.lessons[at].steps.length, answered = s.options && state.pick !== undefined;
@@ -75,7 +93,7 @@ const learn = {
       }).join('')}</div>`;
       const word = { right: 'Yes. ', wrong: 'Not quite. ', hint: '' }[state.kind];
       const last = step === n - 1, group = groupOf(at);
-      $('panel').innerHTML = `<p class="ln-count">${group ? `${group.count || 'Extra lesson'} ${at - group.from + 1} of ${group.to - group.from}` : `Lesson ${at + 1} of ${basics}`}, step ${step + 1} of ${n}</p><h2>${s.title}</h2><p>${s.text}</p>${options}
+      $('panel').innerHTML = `${yours()}<p class="ln-count">${group ? `${group.count || 'Extra lesson'} ${at - group.from + 1} of ${group.to - group.from}` : `Lesson ${at + 1} of ${basics}`}, step ${step + 1} of ${n}</p><h2>${s.title}</h2><p>${s.text}</p>${options}
         <p class="ln-say" role="status">${state.text !== undefined ? `<strong>${word}</strong>${state.text}` : ''}</p>
         <div class="ln-buttons">${state.kind === 'wrong' && s.task ? '<button type="button" class="lk-btn primary" data-go="again">Try again</button>' : ''}
           ${at || step ? '<button type="button" class="lk-btn" data-go="back">Back</button>' : ''}
@@ -101,15 +119,18 @@ const learn = {
     const go = {
       again: show,
       next() {
-        const last = step === game.lessons[at].steps.length - 1;
+        const last = step === game.lessons[at].steps.length - 1, before = done.size;
         if (typeof counting !== 'undefined') counting.lesson(at + 1, game.lessons[at].title, last);
         if (!last) step++;
         else { if (!done.has(at)) fresh = at; done.add(at); if (home && home.at === at) home = null; at++; step = 0; rest = groups.some(g => g.from === at); }
+        won = own >= 0 && before < total && done.size === total;
         show();
+        if (won) quack();
       },
       link() { const to = game.lessons[at].link[1]; go.next(); location.href = to; }, // this lesson is done
-      on() { rest = false; show(); },
+      on() { rest = won = false; show(); },
       back() {
+        won = false;
         if (step) step--; else { at--; step = game.lessons[at].steps.length - 1; }
         show();
       },
@@ -137,7 +158,7 @@ const learn = {
     });
     $('lessons').addEventListener('click', e => {
       const b = e.target.closest('[data-lesson]');
-      if (b) { at = Number(b.dataset.lesson); step = 0; rest = false; home = null; show(); $('stage').scrollIntoView({ block: 'nearest' }); const h = $('panel').querySelector('h2'); h.tabIndex = -1; h.focus({ preventScroll: true }); if (h.getBoundingClientRect().top < 0) $('panel').scrollIntoView(); }
+      if (b) { won = false; at = Number(b.dataset.lesson); step = 0; rest = false; home = null; show(); $('stage').scrollIntoView({ block: 'nearest' }); const h = $('panel').querySelector('h2'); h.tabIndex = -1; h.focus({ preventScroll: true }); if (h.getBoundingClientRect().top < 0) $('panel').scrollIntoView(); }
     });
     // On a phone the buttons wait at the edge of the screen while there is more to read under them, and only then does the last line fade
     const fade = () => { const b = $('panel').querySelector('.ln-buttons'); if (b) b.classList.toggle('more', $('panel').getBoundingClientRect().bottom - b.getBoundingClientRect().bottom > 4); };
