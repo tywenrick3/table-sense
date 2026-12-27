@@ -75,6 +75,14 @@
 @keyframes dk-nod { 0%, 34% { transform: none; } 44%, 60% { transform: rotate(14deg); } 72%, 100% { transform: none; } }
 .rx-chess .dk-crown { transform-origin: 50% 100%; animation: dk-crown 3.4s both; }
 @keyframes dk-crown { 0%, 8% { transform: translateY(-24px); opacity: 0; } 12% { opacity: 1; } 21% { transform: none; } 24% { transform: translateY(-3px); } 27%, 40% { transform: none; } 47%, 62% { transform: translateX(2px) rotate(11deg); } 74%, 100% { transform: none; } }
+.rx-history .dk-wing { transform-origin: 90% 95%; animation: dk-present 3.4s both; }
+.rx-history .dk-paper { transform-origin: 50% 0; animation: dk-unroll 3.4s both; } .rx-history .dk-rod { animation: dk-lower 3.4s both; }
+@keyframes dk-unroll { 0%, 17% { transform: scaleY(.04); } 34% { transform: scaleY(1.04); } 38%, 100% { transform: none; } }
+@keyframes dk-lower { 0%, 17% { transform: translateY(-21px); } 34% { transform: translateY(.9px); } 38%, 100% { transform: none; } }
+.rx-history .dk-head { transform-origin: 40% 100%; animation: dk-lore 3.4s both ease-in-out; } .rx-history .dk-glasses { animation: dk-slip 3.4s both; } .rx-history .dk-beard { transform-origin: 50% 0; animation: dk-sway .8s .5s 3 ease-in-out; }
+@keyframes dk-lore { 0%, 36% { transform: none; } 44%, 52% { transform: rotate(6deg); } 60%, 100% { transform: rotate(-3deg); } }
+@keyframes dk-slip { 0%, 40% { transform: none; } 50%, 58% { transform: translate(2.4px, 2px); } 64% { transform: translate(-.5px, -.5px); } 68%, 100% { transform: none; } }
+@keyframes dk-sway { 50% { transform: rotate(9deg); } }
 .rx-durak .dk-head { transform-origin: 40% 100%; animation: dk-rock .6s .4s 4 ease-in-out; }
 .rx-durak .dk-wing { transform-origin: 90% 95%; animation: dk-shaker .6s .5s 4 ease-in-out; }
 .rx-durak .dk-bell { transform-origin: 100% 100%; animation: dk-jingle .3s .4s 8 ease-in-out; } .rx-durak .dk-bell.two { transform-origin: 0 100%; } .rx-durak .dk-bell.three { transform-origin: 50% 100%; }

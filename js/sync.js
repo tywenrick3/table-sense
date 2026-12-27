@@ -17,8 +17,10 @@ const sync = (() => {
   const SOLVED = ['chess-solved'];
   const SETTINGS = ['bg-prefs', 'bg-score', 'cribbage-prefs', 'hanafuda-prefs', 'go-prefs', 'chess-prefs', 'durak-prefs', 'mahjong-prefs', 'mj-coach']; // light and sound are about where you are, so each device has its own
   const BIRDS = ['birds'], RANK = ['crane', 'swallow', 'swan', 'sandpiper', 'owl', 'kingfisher', 'cormorant', 'goose']; // your best bird in each game, the best first (gamecard.js)
-  const YOURS = /^(mj-name|ts-name|ts-played|ts-birds|ts-learn-\w+|ts-mj-coach|ts-(?!last-)\w+-(finished|prefs|score|solved|game|reviews|opening|table-last))$/; // everything here that is about one person
+  const HISTORY = ['history']; // the games whose history you have read (history.js)
+  const YOURS = /^(mj-name|ts-name|ts-played|ts-birds|ts-history|ts-learn-\w+|ts-mj-coach|ts-(?!last-)\w+-(finished|prefs|score|solved|game|reviews|opening|table-last))$/; // everything here that is about one person
   // ts-played holds games finished, until the account has counted them
+  const all = [...LEARN, ...SOLVED, ...BIRDS, ...HISTORY, ...SETTINGS];
   const KEEP = 20, ONCE = 200000; // games of each kind, and letters in one go
 
   const read = key => { try { return localStorage.getItem(key); } catch (err) { return null; } };
@@ -29,6 +31,7 @@ const sync = (() => {
   const lesson = l => ({ at: l && Number.isInteger(l.at) && l.at >= 0 ? l.at : 0, done: l && Array.isArray(l.done) ? l.done.filter(i => Number.isInteger(i) && i >= 0) : [], rest: Boolean(l && l.rest === true) });
   const birds = l => Object.fromEntries(Object.entries(l && typeof l === 'object' && !Array.isArray(l) ? l : {}).filter(([g, b]) => g in GAMES && RANK.includes(b)).sort());
   const better = (a, b) => birds({ ...a, ...Object.fromEntries(Object.entries(b).filter(([g, x]) => !a[g] || RANK.indexOf(x) < RANK.indexOf(a[g]))) });
+  const pages = l => Object.keys(GAMES).filter(g => Array.isArray(l) && l.includes(g));
   const state = () => { const s = parse(read('ts-sync')); return s && s.id ? s : null; };
   const mine = () => { const s = state(), { me } = people; return s && me && me.id === s.id ? s : null; }; // only while that account is signed in
   const save = s => write('ts-sync', JSON.stringify(s));
@@ -50,10 +53,10 @@ const sync = (() => {
       put.push({ what, body });
       sent.push(note);
     };
-    for (const what of [...LEARN, ...SOLVED, ...BIRDS, ...SETTINGS]) {
+    for (const what of all) {
       const raw = read(`ts-${what}`);
       if (raw === null || mark(raw) === s.had[what]) continue;
-      add(what, SETTINGS.includes(what) ? raw : SOLVED.includes(what) ? list(what) : BIRDS.includes(what) ? birds(parse(raw)) : lesson(parse(raw)), { what, mark: mark(raw) });
+      add(what, SETTINGS.includes(what) ? raw : SOLVED.includes(what) ? list(what) : BIRDS.includes(what) ? birds(parse(raw)) : HISTORY.includes(what) ? pages(parse(raw)) : lesson(parse(raw)), { what, mark: mark(raw) });
     }
     for (const what of FINISHED) for (const g of list(what)) if (!(s.sent[what] || []).includes(g.when)) add(what, g, { what, when: g.when });
     for (const g of list('played')) add('played', g, { played: g.when });
@@ -80,6 +83,9 @@ const sync = (() => {
       } else if (BIRDS.includes(what)) {
         text = JSON.stringify(better(birds(parse(raw)), birds(v)));
         s.had[what] = mark(JSON.stringify(birds(v)));
+      } else if (HISTORY.includes(what)) {
+        text = JSON.stringify(pages([...pages(v), ...pages(parse(raw))]));
+        s.had[what] = mark(JSON.stringify(pages(v)));
       } else if (SETTINGS.includes(what) && typeof v === 'string') {
         const mine = parse(raw), theirs = parse(v);
         // points won in this browser before it belonged to the account are added to the account's
@@ -98,7 +104,6 @@ const sync = (() => {
     return fresh;
   }
 
-  const all = [...LEARN, ...SOLVED, ...BIRDS, ...SETTINGS];
   let running = null, last = 0, touched = false, failed = false;
   async function exchange(joining, leaving) {
     let fresh = false, begin = joining;

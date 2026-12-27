@@ -6,7 +6,7 @@ global.localStorage = { getItem: k => (k in S ? S[k] : null), setItem: (k, v) =>
 const ducks = new Function(`${read('js/ducks.js')}\nreturn ducks;`)(), sfx = require('../js/sound.js'), gamecard = require('../js/gamecard.js');
 
 const games = Object.keys(ducks.LESSONS);
-assert(games.length === 7 && ducks.count === 14, 'seven more ducks');
+assert(games.length === 7 && ducks.count === 15, 'seven more ducks, and a secret');
 for (const [i, g] of games.entries()) {
   const lessons = (read(`${g}/js/lessons.js`).match(/^\s*\{ (?:later: true, )?title: '[^']+',(?: later: true,)? steps: \[/gm) || []).length;
   assert(lessons === ducks.LESSONS[g], `${g} has ${lessons} lessons`);
@@ -23,6 +23,15 @@ const done = l => { S['ts-learn-go'] = JSON.stringify({ at: 0, done: l }); retur
 assert(ducks.learned('go').done === 0 && done(all) === 16 && done(all.slice(1)) === 15, 'it takes every lesson');
 assert(done([...all.slice(1), 1, 1, 16, 99, -1, 'x', 1.5]) === 15, 'and each counts once');
 for (const bad of ['{', 'null', '{"done":5}', '[]']) { S['ts-learn-go'] = bad; assert(ducks.learned('go').done === 0, `damaged: ${bad}`); }
+
+// ---- the secret one ----
+assert(ducks.SECRET === 14 && ducks.sound(14) === 'history' && !ducks.found() && read('css/ducks.css').includes('.rx-history '), 'nobody has it at first');
+S['ts-history'] = JSON.stringify(games.slice(1)); assert(!ducks.found() && ducks.read().length === 6, 'six are not enough');
+S['ts-history'] = JSON.stringify([...games].reverse()); assert(ducks.found(), 'all seven, in any order');
+for (const bad of ['{', 'null', '7', '["tennis"]', '{"length":7}']) { S['ts-history'] = bad; assert(!ducks.found() && !ducks.read().length, `damaged: ${bad}`); }
+assert(ducks.heard(14).every(([what, { option }]) => sfx.ACTIONS[what] && (!option || sfx.ACTIONS[what].options[option])), 'its sounds exist');
+for (const g of games) { const page = read(`${g}/history.html`); assert(page.indexOf('js/ducks.js') > 0 && page.indexOf('js/ducks.js') < page.indexOf('js/history.js') && page.includes('css/ducks.css'), `${g}: its history can bring it`); }
+for (const f of ['index.html', 'you/index.html', 'privacy/index.html', ...games.flatMap(g => [`${g}/index.html`, `${g}/learn.html`, `${g}/history.html`])]) assert(!/(secret|scholar) duck/i.test(read(f)), `${f} does not give it away`);
 
 // ---- the birds ----
 const list = gamecard.RANK.map(b => `'${b}'`).join(', ');

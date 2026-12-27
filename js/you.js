@@ -53,7 +53,7 @@
   const flotilla = () => `<h2>Your ducks</h2><p>Finish all the lessons of a game to earn its duck, and send it when you play that game with a friend.</p><ul class="yo-ducks">${Object.keys(GAMES).map(g => {
     const { done, of } = ducks.learned(g), has = done === of;
     return `<li class="${has ? '' : 'grey'}"><a href="../${g}/learn.html">${ducks.tile(ducks.of(g))}<strong>${GAMES[g]}</strong></a><span>${has ? 'Yours' : `${done} of ${of} lessons`}</span></li>`;
-  }).join('')}</ul>`;
+  }).join('')}${ducks.found() ? `<li>${ducks.tile(ducks.SECRET)}<strong>Scholar</strong><span>You read every history</span></li>` : ''}</ul>`;
   // The games in this browser go to your account
   async function settle() {
     const { me } = page;

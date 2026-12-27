@@ -5,6 +5,8 @@
 // Every game has one more, which you earn by doing all of its lessons:
 //   ducks.of(game)       its number
 //   ducks.learned(game)  { done, of } lessons in this browser. It is yours when they are the same
+// And the scholar duck is a secret, for reading the history of every game (history.js). Nothing on the site says so:
+//   ducks.SECRET, ducks.found()  its number, and whether it is yours
 const ducks = (() => {
   const p = (d, c) => `<path d="${d}" fill="${c}"/>`, dot = (x, y, r, c) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`;
   const line = (d, c, w) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`, at = (t, s) => `<g transform="${t}">${s}</g>`, part = (name, s) => `<g class="dk-${name}">${s}</g>`;
@@ -36,6 +38,10 @@ const ducks = (() => {
   const card = (a, mark) => `<g transform="rotate(${a} 0 13)">${box(12, 17, 1.5, INK)}${box(10.6, 15.6, 1, PAPER)}${mark}</g>`, spade = at('translate(0 -1) scale(.8)', p('M0 -5Q5 -1 4.5 2Q3 4.5 .7 2.7L1.7 5.5H-1.7L-.7 2.7Q-3 4.5 -4.5 2Q-5 -1 0 -5Z', INK)), heart = at('translate(0 -1) scale(.8)', p('M0 5Q-5.5 1 -4.7 -2Q-3 -5 0 -2.3Q3 -5 4.7 -2Q5.5 1 0 5Z', '#b8452a'));
   const fan = card(-24, heart) + card(-2, spade) + card(20, heart);
 
+  // a picture scroll that hangs from its rod, and what age does to a duck
+  const scroll = part('paper', box(16, 22, 0, PAPER) + p('M-8 -11H8V-8.6H-8Z', '#4d7f99') + p('M-8 11H8V8.6H-8Z', '#4d7f99') + dot(3.4, -4, 2.3, '#d2562f') + p('M-8 5L-3.5 -2.5L-.8 1.5L1.5 -1L8 5V8.6H-8Z', '#6f8fa0') + p('M-3.5 -2.5L-5.3 .5L-4 0L-3 .9L-1.7 .2Z', PAPER) + line('M-5.5 6.8H-1M1.5 6.8H5', RIPPLE, .9)) + at('translate(0 -11.5)', line('M-9.5 0H9.5', '#8a4a2c', 2.4) + dot(-10, 0, 1.6, '#dfa63f') + dot(10, 0, 1.6, '#dfa63f')) + part('rod', at('translate(0 11.5)', line('M-9.5 0H9.5', '#8a4a2c', 2.4) + dot(-10, 0, 1.6, '#dfa63f') + dot(10, 0, 1.6, '#dfa63f')));
+  const beard = part('beard', p('M4 7Q9 4.5 13 5.5Q14.5 12 10.5 21Q9.5 17.5 8 18.5Q4 14 4 7Z', PAPER) + line('M7.5 9Q8 13 9 15.5M10.8 8.5Q11.2 11.5 10.6 14.5', '#d8c8a4', .9)), brow = line('M-1.5 -7.5Q2.5 -10 7.5 -7.2', PAPER, 2.2), glasses = part('glasses', `<circle cx="3.5" cy="-1.8" r="4.7" fill="none" stroke="#dfa63f" stroke-width="1.3"/>` + line('M-1.2 -2L-7.5 -3.5M8.2 -2L10 -2.8', '#dfa63f', 1.2));
+
   // Each: its word, the name of its sound (sound.js), the sky, how high the water is, the duck,
   // and what is on the water. The numbers are what is sent, so new ones go at the end
   const ALL = [
@@ -58,19 +64,26 @@ const ducks = (() => {
     ['Good shape', 'go', SKY, 49, part('body', at('translate(-2 9.5) scale(.88)', body() + neck('M42 38L43 26') + band + at('translate(43 19)', shut + round() + dot(3, -2, 3.5, PAPER) + dot(3.3, -3.7, 1.9, INK) + dot(4, -4.4, .6, PAPER)) + part('wing', at('translate(6.5 10.5) scale(.8)', raised)))) + part('stone', stone(36.5, 16, '#26334b', '#4b5c7a', '#8b9bb8')) + part('stone two', stone(35.2, 11, '#cfc3a6', PAPER, '#ffffff')) + part('stone three', stone(36.8, 6, '#26334b', '#4b5c7a', '#8b9bb8'))],
     ['Your Majesty', 'chess', DUSK, 49, part('body', at('translate(3 8.5) scale(.88)', body() + cloak + part('head', neck('M42 38L43 26') + fur + at('translate(43 19) rotate(-10)', shut + round() + line('M0 -2.5Q3 0 6 -2.5', PAPER, 2)) + part('crown', at('translate(41.5 11) rotate(-14)', crown)))))],
     ['I’m the fool', 'durak', SKY, 49, part('body', at('translate(4 9.5) scale(.86)', body() + part('wing', at('translate(3 6) scale(.9)', raised) + at('translate(12.5 15) rotate(-12)', fan)) + part('head', neck('M42 38L43 26') + ruff + at('translate(43 19)', open + round() + eye) + part('cap', at('translate(42 11.5) rotate(-6)', cap)))))],
+    // The scholar, who is a secret
+    ['That’s history', 'history', DUSK, 49, part('body', body() + part('head', neck('M42 38L43 26') + band + at('translate(43 19) rotate(-4)', shut + round() + at('translate(-3.5 -1)', beard) + eye + brow + glasses)) + part('wing', raised + at('translate(15 15) rotate(-8)', scroll)))],
   ];
   const ripples = high => line(`M6 ${high + 6}H20M42 ${high + 9}H58M24 ${high + 12}H34`, RIPPLE, 1.8);
   // How many lessons each game has: the same as in sync.js, and checked by test/ducks.test.js
-  const LESSONS = { mahjong: 20, backgammon: 12, cribbage: 12, hanafuda: 10, go: 16, chess: 16, durak: 17 }, GAMES = Object.keys(LESSONS), FIRST = ALL.length - GAMES.length;
+  const LESSONS = { mahjong: 20, backgammon: 12, cribbage: 12, hanafuda: 10, go: 16, chess: 16, durak: 17 }, GAMES = Object.keys(LESSONS), FIRST = 7, SECRET = 14;
   // What is heard with it: a sound of the ducks, and then a few of the game's own
-  const HEARD = { mahjong: ['wow', 'discard', .5], backgammon: ['haha', 'rattle', .3, .45, .62, .8, .95], cribbage: ['hello', 'peg', .55, .95, 1.35], hanafuda: ['wow', 'cardturn', .45], go: ['think', 'place', .45, .8, 1.15], chess: ['game', 'place', .7], durak: ['haha', 'cardtake', .6] };
+  const HEARD = { mahjong: ['wow', 'discard', .5], backgammon: ['haha', 'rattle', .3, .45, .62, .8, .95], cribbage: ['hello', 'peg', .55, .95, 1.35], hanafuda: ['wow', 'cardturn', .45], go: ['think', 'place', .45, .8, 1.15], chess: ['game', 'place', .7], durak: ['haha', 'cardtake', .6], history: ['game', 'cardturn', .4] };
   function learned(game) {
     let done = [];
     try { done = JSON.parse(localStorage.getItem(`ts-learn-${game}`)).done; } catch (err) { /* none yet, or storage is off */ }
     const of = LESSONS[game];
     return { done: Array.isArray(done) ? new Set(done.filter(i => Number.isInteger(i) && i >= 0 && i < of)).size : 0, of };
   }
+  // The games whose history has been read in this browser
+  function read() {
+    try { const l = JSON.parse(localStorage.getItem('ts-history')); return Array.isArray(l) ? GAMES.filter(g => l.includes(g)) : []; } catch (err) { return []; }
+  }
   return {
+    SECRET, read, found: () => read().length === GAMES.length,
     of: game => (GAMES.includes(game) ? FIRST + GAMES.indexOf(game) : -1), learned, LESSONS,
     // played by sfx when it comes up
     heard(i) { const [duck, what, ...at] = HEARD[ALL[i][1]] || [ALL[i][1]]; return [['duck', { option: duck }], ...at.map(after => [what, { after, strength: .6 }])]; },

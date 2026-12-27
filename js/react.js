@@ -13,6 +13,7 @@
 //   (nothing)           a player on each side of a board that has an empty data-dock, as in chess and Go
 // If a player has no place at the moment, the duck swims in front of the scenery. When that is out of
 // sight too, somebody else's is a small note, and your own button says Sent.
+// Whoever has found the scholar duck has that too, in every game (ducks.found).
 // Nothing is kept. Anyone can hide a person's reactions; nobody is told.
 //
 // After drawing, a game calls
@@ -44,10 +45,12 @@ const reactions = (() => {
   function show() {
     const own = GAMES_OWN < 0 ? null : ducks.learned(ducks.sound(GAMES_OWN)), yours = own && own.done === own.of, left = own && own.of - own.done;
     const first = over ? GAME : HELLO, list = on() ? [first, 6, 5, 1, 2, 3] : [];
-    const html = list.map(i => `<button type="button" data-react="${i}"${said !== null ? ' aria-disabled="true"' : ''}>${draw(i)}<span>${said === i ? 'Sent' : ducks.word(i)}</span></button>`).join('')
+    const all = list.map(i => `<button type="button" data-react="${i}"${said !== null ? ' aria-disabled="true"' : ''}>${draw(i)}<span>${said === i ? 'Sent' : ducks.word(i)}</span></button>`).join('')
       + (!list.length || !own ? '' : yours ? `<button type="button" class="own" data-react="${GAMES_OWN}"${said !== null ? ' aria-disabled="true"' : ''}>${draw(GAMES_OWN)}<span>${said === GAMES_OWN ? 'Sent' : ducks.word(GAMES_OWN)}</span></button>`
         : `<button type="button" class="own locked" data-locked aria-expanded="${told}">${draw(GAMES_OWN)}<span>Finish the lessons and this duck is yours. ${left} to go.</span></button>${told ? `<p class="rx-told">Finish the lessons and this duck is yours. ${left} to go.</p>` : ''}`);
+    const secret = list.length && ducks.found() ? `<button type="button" class="own" data-react="${ducks.SECRET}"${said !== null ? ' aria-disabled="true"' : ''}>${draw(ducks.SECRET)}<span>${said === ducks.SECRET ? 'Sent' : ducks.word(ducks.SECRET)}</span></button>` : '';
     const hide = list.length ? here().map(o => `<button type="button" data-quiet="${safe(o.cid)}">${hidden.has(o.cid) ? 'Show' : 'Hide'} ${safe(o.name)}’s reactions</button>`).join('') : '';
+    const html = told ? all.replace('<p class="rx-told">', `${secret}$&`) : all + secret;
     if (html + hide === drawn) return;
     drawn = html + hide;
     const was = [row, quiet].some(el => el.contains(document.activeElement)) && document.activeElement, key = was && (was.dataset.locked !== undefined ? '[data-locked]' : was.dataset.react ? `[data-react="${was.dataset.react}"]` : `[data-quiet="${was.dataset.quiet}"]`);

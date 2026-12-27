@@ -63,6 +63,8 @@ with tempfile.TemporaryDirectory() as d:
     ok(a.sync(me, q['rev'], [G(6, moves=['d4'])])['rows'] == [] and got(a.sync(me, 0, []))['chess-finished', 6]['moves'] == ['e4'], 'a finished game never changes')
     a.sync(me, 0, [{'what': 'chess-solved', 'body': ['1:2', '3:4']}]); q = a.sync(me, 0, [{'what': 'chess-solved', 'body': ['5:6']}])
     ok(got(q)['chess-solved', None] == ['1:2', '3:4', '5:6'], 'moments solved add up')
+    H = lambda v: a.sync(me, 0, [{'what': 'history', 'body': v}]); H(['go', 'chess']); ok(got(H(['mahjong', 'go']))['history', None] == ['mahjong', 'go', 'chess'], 'histories read add up')
+    H(['tennis']); H('go'); H([['go']]); H([5]); ok(got(a.sync(me, 0, []))['history', None] == ['mahjong', 'go', 'chess'], 'and nothing else gets in')
     ok(a.sync(me, 10 ** 9, [G(1)]) == {'again': True}, 'a browser that knows more than this copy starts again')
     before = a.sync(me, 0, [])
     junk = [None, 5, {}, {'what': 7}, {'what': ['chess-finished']}, S('x', 'ts-me'), S('x', 'light'), S(5), S('x' * 3000), S(None), G('5'), G(True), G(-1), G(0), G(1.5), G(2 ** 60), {'what': 'go-finished', 'body': []}, G(99, big='x' * 120000), G(98, z=float('nan')),
