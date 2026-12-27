@@ -21,7 +21,7 @@
   function ceiling(n) { for (let p = 1; ; p *= 10) for (const k of [2, 4, 6, 10]) if (k * p >= n) return k * p; }
   function chart(id, days, what, say) {
     const most = ceiling(Math.max(...days.map(d => d[what])));
-    return `<div class="st-chart" id="${id}"><div class="st-scale" aria-hidden="true"><span style="bottom:0">0</span><span style="bottom:50%">${most / 2}</span><span style="bottom:100%">${most.toLocaleString()}</span></div>
+    return `<div class="st-chart" id="${id}"><div class="st-scale" aria-hidden="true"><span style="bottom:0">0</span><span style="bottom:50%">${(most / 2).toLocaleString()}</span><span style="bottom:100%">${most.toLocaleString()}</span></div>
       <div class="st-days"><i style="bottom:50%"></i><i style="bottom:100%"></i>${days.map(d => `<button type="button" aria-label="${date(d.day)}: ${say(d)}" data-day="${d.day}"><span style="height:${d[what] / most * 100}%"></span></button>`).join('')}</div>
       <div class="st-ends" aria-hidden="true"><span>${date(days[0].day)}</span><span>Today</span></div></div>`;
   }
@@ -60,11 +60,22 @@
     ].filter(Boolean);
   }
 
+  // Visitors a day: the last seven whole days, beside the seven before. Today is not over, so it stands apart.
+  function daily(s) {
+    const whole = s.days.slice(0, -1).filter(d => s.since && d.day >= s.since), week = whole.slice(-7), before = whole.slice(-14, -7);
+    const mean = l => l.reduce((n, d) => n + d.people, 0) / l.length, round = x => x < 10 ? Math.round(x * 10) / 10 : Math.round(x);
+    if (!week.length) return { n: s.today.people, when: 'so far today', text: 'This is the first day of counting.' };
+    const n = round(mean(week)), was = before.length === 7 && round(mean(before));
+    const change = was === false ? '' : n === was ? ', the same as the week before' : `, ${n > was ? 'up' : 'down'} from ${was.toLocaleString()} the week before`;
+    return { n, when: week.length === 1 ? 'yesterday' : 'a day', text: `${week.length === 1 ? '' : `Average over the last ${week.length} full days${change}. `}${s.today.people.toLocaleString()} so far today.` };
+  }
+
   const VIEWS = {
     today(s) {
       const { now } = s, d = s.days[s.days.length - 1], w = worries(s);
       const at = Object.entries(now.playing).map(([g, n]) => [NAMES[g], many(n.solo + n.friend, 'person', 'people')]);
       return `${w.length ? sheet('Worth a look', `<ul class="st-worries">${w.map(x => `<li>${x}</li>`).join('')}</ul><button type="button" class="lk-btn" data-tab="health">Open Health</button>`) : ''}
+        ${sheet('Visitors each day', chart('people', s.days, 'people', visitors) + '<p class="st-told"></p>')}
         ${sheet('Today', numbers([['visitors', d.people], ['of them new', d.new], ['games begun', d.games], ['new accounts', s.accounts ? s.accounts.days[s.accounts.days.length - 1].made : 0]]))}
         ${sheet('Here now', at.length ? facts(at) : '', now.people ? `${many(now.people, 'person', 'people')} on the site${now.learning ? `, ${now.learning} in a lesson` : ''}.${at.length ? '' : ' Nobody is at a table.'}` : 'Nobody just now.')}`;
     },
@@ -117,8 +128,8 @@
 
   function draw(s = page.s) {
     page.s = s;
-    const w = worries(s), focus = document.activeElement && document.activeElement.id;
-    main.innerHTML = `${top(w.length ? `${many(w.length, 'thing')} worth a look` : 'All is well', s.now.people ? `${many(s.now.people, 'person', 'people')} here now.` : 'Nobody here right now.')}
+    const w = worries(s), d = daily(s), focus = document.activeElement && document.activeElement.id;
+    main.innerHTML = `${top(`<span class="st-hero">${d.n.toLocaleString()}</span> ${d.n === 1 ? 'visitor' : 'visitors'} ${d.when}`, `${d.text} ${s.now.people ? `${many(s.now.people, 'person', 'people')} here now.` : 'Nobody here right now.'}${w.length ? ` ${many(w.length, 'thing')} worth a look.` : ''}`)}
       <nav class="lk-tabs st-tabs" aria-label="Pages">${Object.entries(TABS).map(([k, t]) => `<button type="button" data-tab="${k}" ${k === page.tab ? 'aria-current="page"' : ''}>${t}</button>`).join('')}</nav>${VIEWS[page.tab](s)}`;
     if (document.getElementById('people')) pointing('people', s.days, visitors);
     if (document.getElementById('games')) pointing('games', s.days, games);

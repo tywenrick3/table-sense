@@ -6,7 +6,8 @@ body { margin: 0; background: var(--page); color: var(--text); font: 400 1rem/1.
 .st-scene { height: 170px; }
 .st-words { padding: 18px 32px 24px; }
 .st-words h1 { margin: 0 0 4px; font: 700 clamp(1.7rem, 4vw, 2.5rem)/1.15 var(--head); text-wrap: balance; }
-.st-words p { margin: 0; font-size: 1.08rem; }
+.st-hero { font-size: clamp(3.6rem, 9vw, 5.5rem); line-height: 1; margin-right: .06em; }
+.st-words p { margin: 10px 0 0; font-size: 1.08rem; }
 .st-main h2 { font: 700 1.45rem/1.25 var(--head); margin: 0; }
 .st-main .lk-paper { padding: 22px 28px 24px; min-width: 0; }
 .st-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
