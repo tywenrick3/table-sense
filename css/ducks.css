@@ -91,3 +91,47 @@
 /* on a page without a table it stays, and does its thing once more when you press it */
 .rx-big.still { position: relative; } .rx-big.still .dk { animation-name: dk-rise; } .rx-big.still .dk-rings { animation: none; }
 @keyframes dk-rise { 0% { transform: translateY(104%); } 9% { transform: translateY(-3%); } 13%, 100% { transform: none; } }
+/* The secret ones (js/secrets.js) */
+.rx-pair .dk-parasol { transform-origin: 50% 100%; animation: dk-umbrella 3.4s both; } .rx-pair .dk-rain { animation: dk-rain .55s linear 6 both; }
+.rx-pair .dk-left { transform-origin: 40% 100%; animation: dk-snug 1.1s .9s 2 ease-in-out; } .rx-pair .dk-right { transform-origin: 60% 100%; animation: dk-snug-back 1.1s .9s 2 ease-in-out; }
+@keyframes dk-umbrella { 0%, 13% { transform: scaleX(.14); } 20% { transform: scaleX(1.07); } 24%, 40% { transform: none; } 52% { transform: rotate(3deg); } 66% { transform: rotate(-3deg); } 80%, 100% { transform: none; } }
+@keyframes dk-rain { 0% { transform: translate(1.5px, -6px); opacity: 0; } 30%, 70% { opacity: 1; } 100% { transform: translate(-1.5px, 6px); opacity: 0; } }
+@keyframes dk-snug { 40%, 65% { transform: translateX(1.5px) rotate(5deg); } } @keyframes dk-snug-back { 40%, 65% { transform: translateX(-1.5px) rotate(-5deg); } }
+.rx-traveller .dk-wing { transform-origin: 90% 95%; animation: dk-present 3.4s both; } .rx-traveller .dk-sticker { transform-origin: center; animation: dk-pop 2.4s .75s both; } .rx-traveller .dk-sticker.two { animation-delay: 1s; } .rx-traveller .dk-sticker.three { animation-delay: 1.25s; }
+.rx-traveller .dk-hat { transform-origin: 90% 100%; animation: dk-doff 3.4s both ease-in-out; }
+@keyframes dk-doff { 0%, 48% { transform: none; } 57%, 68% { transform: translate(-1px, -5px) rotate(-14deg); } 77% { transform: translateY(.8px); } 81%, 100% { transform: none; } }
+.rx-comeback .dk-body { transform-origin: 55% 100%; animation: dk-wring .13s .45s 9 linear; } .rx-comeback .dk-tails { transform-origin: 100% 50%; animation: dk-jingle .28s .4s 9 ease-in-out; }
+.rx-comeback .dk-head { transform-origin: 40% 100%; animation: dk-proud 3.4s both; }
+@keyframes dk-wring { 25% { transform: rotate(-7deg); } 75% { transform: rotate(7deg); } } @keyframes dk-proud { 0%, 12% { transform: rotate(14deg); } 48% { transform: rotate(6deg); } 56% { transform: rotate(-9deg); } 63%, 100% { transform: none; } }
+.rx-comeback .dk-drip { --x: 20px; --y: 14px; animation: dk-fling .62s .45s 2 both ease-out; } .rx-comeback .dk-drip.two { --x: 12px; --y: 20px; animation-delay: .55s; } .rx-comeback .dk-drip.three { --x: -20px; --y: 14px; animation-delay: .5s; } .rx-comeback .dk-drip.four { --x: -22px; --y: -4px; animation-delay: .62s; } .rx-comeback .dk-drip.five { --x: 24px; --y: 2px; animation-delay: .58s; }
+@keyframes dk-fling { 0% { transform: translate(var(--x), var(--y)) scale(.4); opacity: 0; } 25% { opacity: 1; } 75% { transform: none; opacity: 1; } 100% { transform: translate(calc(var(--x) * -.25), 3px); opacity: 0; } }
+.rx-tea .dk-body { transform-origin: 60% 100%; animation: dk-serve 3.4s both ease-in-out; } .rx-tea .dk-tray { animation: dk-tray 3.4s both ease-in-out; } .rx-tea .dk-head { transform-origin: 40% 100%; animation: dk-nod 3.4s both; } .rx-tea .dk-steam { animation: dk-steam 1.1s .3s 3 both ease-in-out; }
+@keyframes dk-serve { 0%, 34%, 74%, 100% { transform: none; } 45%, 60% { transform: rotate(5deg); } } @keyframes dk-tray { 0%, 34%, 74%, 100% { transform: none; } 45%, 60% { transform: translate(3px, -2px); } }
+@keyframes dk-steam { 0% { transform: translateY(3px); opacity: 0; } 40%, 60% { opacity: 1; } 100% { transform: translateY(-3px); opacity: 0; } }
+.rx-night .dk-head { transform-origin: 40% 100%; animation: dk-doze 3.4s both; } .rx-night .dk-jaw { transform-origin: 0 0; animation: dk-yawn 3.4s both; } .rx-night .dk-pom { animation: dk-pom 3.4s both; } .rx-night .dk-lantern { transform-origin: 50% 0; animation: dk-lamp 1.1s .4s 3 ease-in-out both; } .rx-night .dk-glow { transform-origin: center; animation: dk-glow .8s .3s 4 ease-in-out; }
+@keyframes dk-doze { 0%, 34% { transform: none; } 58% { transform: rotate(17deg); } 64% { transform: rotate(-7deg); } 70%, 100% { transform: none; } } @keyframes dk-yawn { 0%, 10% { transform: rotate(-24deg); } 18%, 28% { transform: rotate(16deg); } 36%, 62% { transform: rotate(-24deg); } 66%, 100% { transform: none; } }
+@keyframes dk-pom { 0%, 34% { transform: none; } 58% { transform: translate(-1px, 1.5px); } 65% { transform: translate(1.5px, -3px); } 74%, 100% { transform: none; } } @keyframes dk-lamp { 0%, 100% { transform: none; } 30% { transform: rotate(9deg); } 75% { transform: rotate(-8deg); } } @keyframes dk-glow { 50% { transform: scale(1.12); } }
+.rx-crane .dk-body { transform-origin: 48% 100%; animation: dk-totter 3.4s both ease-in-out; } .rx-crane .dk-wing { transform-origin: 95% 90%; animation: dk-flail .3s 1.35s 4 ease-in-out; } .rx-crane .dk-far { transform-origin: 5% 90%; animation: dk-flail-back .3s 1.35s 4 ease-in-out; } .rx-crane .dk-foot { transform-origin: 100% 0; animation: dk-steady .3s 1.35s 4 ease-in-out; }
+@keyframes dk-totter { 0%, 14% { transform: none; } 24% { transform: rotate(4deg); } 34% { transform: rotate(-7deg); } 44% { transform: rotate(12deg); } 54% { transform: rotate(-14deg); } 64% { transform: rotate(7deg); } 72% { transform: rotate(-3deg); } 79%, 100% { transform: none; } }
+@keyframes dk-flail { 50% { transform: rotate(26deg); } } @keyframes dk-flail-back { 50% { transform: rotate(-26deg); } }
+/* and the card that says you found one */
+.dk-found { position: fixed; z-index: 20; right: 24px; bottom: calc(24px + env(safe-area-inset-bottom)); width: min(460px, calc(100vw - 24px)); display: flex; align-items: center; gap: 18px; padding: 18px 20px; box-sizing: border-box; border: 2px solid #22304a; animation: dk-found .5s both; }
+.dk-found h2 { margin: 0 0 4px; font: 700 1.35rem/1.25 var(--head); } .dk-found p { margin: 0 0 12px; line-height: 1.45; }
+.dk-swim { flex: none; width: 130px; height: 130px; padding: 22px 10px 0; overflow: hidden; background: linear-gradient(#f3cfae 84%, #7fb0b8 84%); border: 0; border-radius: var(--round); cursor: pointer; }
+.dk-swim .rx-big, .dk-swim .rx-cut { display: block; }
+@keyframes dk-found { from { transform: translateY(40px); opacity: 0; } }
+@media (max-width: 700px) { .dk-found { right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); gap: 14px; padding: 14px; } .dk-swim { width: 104px; height: 108px; } }
+@media (prefers-reduced-motion: reduce) { .dk-found { animation: none; } }
+.dk-found.at-table { z-index: 30; inset: 76px 24px auto auto; } @media (max-width: 700px) { .dk-found.at-table { inset: 12px 12px auto; width: auto; } }
+.dk-buttons { display: flex; flex-wrap: wrap; gap: 10px; }
+/* picking which ones you have at the table (js/flock.js) */
+.dk-pick { width: min(560px, calc(100vw - 24px)); max-height: calc(100svh - 24px); overflow-y: auto; box-sizing: border-box; }
+.dk-all { display: grid; grid-template-columns: repeat(auto-fill, minmax(82px, 1fr)); gap: 14px 8px; margin: 16px 0 12px; }
+.dk-all label { position: relative; display: grid; justify-items: center; align-content: start; gap: 5px; text-align: center; font-size: .95rem; line-height: 1.25; cursor: pointer; }
+.dk-all input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; } .dk-all .duck { width: 72px; border-radius: 11px; outline: 3px solid transparent; outline-offset: 2px; opacity: .55; }
+.dk-all :checked + .duck { outline-color: #22304a; opacity: 1; } .dk-all :checked ~ span { font-weight: 700; } .dk-all :disabled { cursor: default; } .dk-all :focus-visible + .duck { outline: 3px solid #2f6b57; outline-offset: 5px; }
+.dk-all :checked ~ span::before { content: '✓ '; }
+.yo-main #ducks > .lk-btn { margin-top: 18px; }
+.dk-pick form { display: block; margin-top: 0; } .dk-room { margin: 0 0 14px; }
+.dk-pick .dk-end { position: sticky; bottom: -26px; margin: 0 -28px -26px; padding: 10px 28px 22px; background: var(--paper, #f5eedf); }
+@media (max-width: 560px) { .lk-ask.dk-pick { padding: 20px 18px; } .dk-pick h2 { font-size: 1.4rem; } .dk-pick .dk-end { bottom: -20px; margin: 0 -18px -20px; padding: 8px 18px 16px; } }

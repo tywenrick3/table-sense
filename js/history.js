@@ -48,21 +48,6 @@ function ticks() {
 function found() {
   if (!ducks.found()) return false;
   try { if (localStorage.getItem('ts-scholar') === 'met') return true; localStorage.setItem('ts-scholar', 'met'); } catch (err) { return true; }
-  secret();
+  secrets.show('history'); // nothing on the site has mentioned it
   return true;
-}
-
-// All of them: the scholar duck comes up, which nothing on the site has mentioned
-function secret() {
-  const el = document.createElement('aside');
-  el.className = 'hs-secret lk-paper';
-  el.setAttribute('role', 'status');
-  document.body.append(el);
-  el.innerHTML = `<button type="button" class="hs-swim" aria-label="Show the duck again"><span class="rx-big still rx-history"><span class="rx-cut">${ducks.big(ducks.SECRET)}</span>${ducks.rings}</span></button>
-    <div><h2>You found the scholar duck</h2><p>You have read the history of every game here. Send this duck when you play any of them with a friend.</p><button type="button" class="lk-btn" data-close>Close</button></div>`;
-  el.addEventListener('click', e => {
-    if (e.target.closest('[data-close]')) { el.remove(); return; }
-    const b = e.target.closest('.hs-swim');
-    if (b) b.innerHTML = b.innerHTML; // it comes up again
-  });
 }

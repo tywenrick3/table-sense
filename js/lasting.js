@@ -16,7 +16,7 @@
 const lasting = (() => {
   const GAMES = { mahjong: 'Mahjong', backgammon: 'Backgammon', cribbage: 'Cribbage', hanafuda: 'Hanafuda', go: 'Go', chess: 'Chess', durak: 'Durak' };
   const inText = g => (['go', 'durak'].includes(g) ? GAMES[g] : g);
-  const KEY = 'ts-today', DAY = 12 * 3600e3, PATIENCE = 6000, LATE = 25000;
+  const KEY = 'ts-today', DAY = 12 * 3600e3, PATIENCE = 6000, LATE = 25000, SOON = 10 * 60e3;
   const clean = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
   const here = Object.keys(GAMES).find(g => location.pathname.split('/').includes(g));
   const known = g => typeof g === 'string' && Object.hasOwn(GAMES, g) && g !== here, room = c => typeof c === 'string' && /^[A-Z]{5}$/.test(c);
@@ -44,7 +44,8 @@ const lasting = (() => {
     if (!net.id) return;
     if (!score || score.cid !== cid) { const old = all()[net.id]; score = sound(old) && old.cid === cid ? old : { cid, me: 0, them: 0, n: 0, on: false, at: Date.now() }; }
     if (over !== score.on) return; // under way as before, or counted already
-    if (over) { score.n = (score.n || 0) + 1; if (won !== null) score[won ? 'me' : 'them']++; }
+    if (over) { score.n = (score.n || 0) + 1; if (won !== null) score[won ? 'me' : 'them']++; score.lost = won === false; secrets.together(cid); }
+    else if (score.lost && Date.now() - score.at < SOON) secrets.earn('tea'); // you lost, and are playing on
     score.on = !over;
     keep();
   }

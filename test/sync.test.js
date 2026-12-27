@@ -69,6 +69,10 @@ const row = (what, v) => ({ what, body: JSON.stringify(v) }), sent = () => asked
   answer = m => (m.rev ? { rev: 3, rows: [] } : { rev: 2, rows: [row('history', ['mahjong', 'go'])] });
   await sync.settle();
   ok(JSON.stringify(get('ts-history')) === '["mahjong","go","chess"]' && JSON.stringify(asked[1].put) === '[{"what":"history","body":["mahjong","go","chess"]}]', 'histories read anywhere count');
+  begin({ 'ts-ducks': ['night', 'dragon'] });
+  answer = m => (m.rev ? { rev: 3, rows: [] } : { rev: 2, rows: [row('ducks', ['crane', 'pair'])] });
+  await sync.settle();
+  ok(JSON.stringify(get('ts-ducks')) === '["pair","night","crane"]' && JSON.stringify(asked[1].put) === '[{"what":"ducks","body":["pair","night","crane"]}]', 'and so do ducks found anywhere');
   await sync.now(); ok(asked.at(-1).put.length === 0, 'and are told once');
   begin({ 'ts-chess-finished': [{ when: 1 }], 'ts-light': 1 });
   await sync.settle(); ok(sent().join() === 'chess-finished', 'games that belong to no account go to whoever signs in'); sync.left();

@@ -13,7 +13,7 @@
 //   (nothing)           a player on each side of a board that has an empty data-dock, as in chess and Go
 // If a player has no place at the moment, the duck swims in front of the scenery. When that is out of
 // sight too, somebody else's is a small note, and your own button says Sent.
-// Whoever has found the scholar duck has that too, in every game (ducks.found).
+// Whoever has found a secret duck has that too, in every game (secrets.js). There is room for seven, which you can pick (flock.js).
 // Nothing is kept. Anyone can hide a person's reactions; nobody is told.
 //
 // After drawing, a game calls
@@ -44,16 +44,16 @@ const reactions = (() => {
   let drawn = '';
   function show() {
     const own = GAMES_OWN < 0 ? null : ducks.learned(ducks.sound(GAMES_OWN)), yours = own && own.done === own.of, left = own && own.of - own.done;
-    const first = over ? GAME : HELLO, list = on() ? [first, 6, 5, 1, 2, 3] : [];
-    const all = list.map(i => `<button type="button" data-react="${i}"${said !== null ? ' aria-disabled="true"' : ''}>${draw(i)}<span>${said === i ? 'Sent' : ducks.word(i)}</span></button>`).join('')
-      + (!list.length || !own ? '' : yours ? `<button type="button" class="own" data-react="${GAMES_OWN}"${said !== null ? ' aria-disabled="true"' : ''}>${draw(GAMES_OWN)}<span>${said === GAMES_OWN ? 'Sent' : ducks.word(GAMES_OWN)}</span></button>`
-        : `<button type="button" class="own locked" data-locked aria-expanded="${told}">${draw(GAMES_OWN)}<span>Finish the lessons and this duck is yours. ${left} to go.</span></button>${told ? `<p class="rx-told">Finish the lessons and this duck is yours. ${left} to go.</p>` : ''}`);
-    const secret = list.length && ducks.found() ? `<button type="button" class="own" data-react="${ducks.SECRET}"${said !== null ? ' aria-disabled="true"' : ''}>${draw(ducks.SECRET)}<span>${said === ducks.SECRET ? 'Sent' : ducks.word(ducks.SECRET)}</span></button>` : '';
-    const hide = list.length ? here().map(o => `<button type="button" data-quiet="${safe(o.cid)}">${hidden.has(o.cid) ? 'Show' : 'Hide'} ${safe(o.name)}’s reactions</button>`).join('') : '';
-    const html = told ? all.replace('<p class="rx-told">', `${secret}$&`) : all + secret;
+    const list = on() ? flock.at(others.length === 1 && secrets.pals(others[0].cid)).filter(n => n !== 'own' || own) : [], many = list.some(n => secrets.NAMES.includes(n)); // the pair is for the two of you
+    const html = list.map(n => {
+      const i = n === 'hello' && over ? GAME : flock.number(n, GAMES_OWN), cls = many && (n === 'own' || secrets.NAMES.includes(n)) ? 'extra' : n === 'own' ? 'own' : '';
+      if (n === 'own' && !yours) return `<button type="button" class="${cls} locked" data-locked aria-expanded="${told}">${draw(i)}<span>${many ? 'Not yours yet' : `Finish the lessons and this duck is yours. ${left} to go.`}</span></button>`;
+      return `<button type="button"${cls && ` class="${cls}"`} data-react="${i}"${said !== null ? ' aria-disabled="true"' : ''}>${draw(i)}<span>${said === i ? 'Sent' : ducks.word(i)}</span></button>`;
+    }).join('') + (told && list.includes('own') && !yours ? `<p class="rx-told${many ? ' always' : ''}">Finish the lessons and this duck is yours. ${left} to go.</p>` : '');
+    const hide = list.length ? here().map(o => `<button type="button" data-quiet="${safe(o.cid)}">${hidden.has(o.cid) ? 'Show' : 'Hide'} ${safe(o.name)}’s reactions</button>`).join('') + (flock.more() ? '<button type="button" data-pick>Choose your ducks</button>' : '') : '';
     if (html + hide === drawn) return;
     drawn = html + hide;
-    const was = [row, quiet].some(el => el.contains(document.activeElement)) && document.activeElement, key = was && (was.dataset.locked !== undefined ? '[data-locked]' : was.dataset.react ? `[data-react="${was.dataset.react}"]` : `[data-quiet="${was.dataset.quiet}"]`);
+    const was = [row, quiet].some(el => el.contains(document.activeElement)) && document.activeElement, key = was && (was.dataset.locked !== undefined ? '[data-locked]' : was.dataset.pick !== undefined ? '[data-pick]' : was.dataset.react ? `[data-react="${was.dataset.react}"]` : `[data-quiet="${was.dataset.quiet}"]`);
     row.innerHTML = html;
     quiet.innerHTML = hide;
     tray.hidden = !html;
@@ -68,6 +68,7 @@ const reactions = (() => {
     me = now ? now.me : 0;
     if (now && !ready && typeof sfx !== 'undefined') { ready = true; sfx.prepare('duck'); }
     if (!now) { water.innerHTML = ''; clear(); }
+    if (others.length === 1) secrets.ask(others[0].cid, net.who && net.who[others[0].cid], show);
     show();
   }
   function say(i) {
@@ -193,9 +194,10 @@ const reactions = (() => {
   }
 
   document.addEventListener('click', e => {
-    const b = e.target.closest('[data-react], [data-quiet], [data-locked]');
+    const b = e.target.closest('[data-react], [data-quiet], [data-locked], [data-pick]');
     if (!b) return;
     if (b.dataset.locked !== undefined) { told = !told; show(); return; }
+    if (b.dataset.pick !== undefined) { flock.pick(GAMES_OWN, () => { drawn = ''; show(); strip.show(); }); return; }
     if (b.dataset.thanks !== undefined) { thank(); return; }
     if (b.dataset.react) { say(Number(b.dataset.react)); return; }
     const cid = b.dataset.quiet;
@@ -206,5 +208,5 @@ const reactions = (() => {
   document.body.append(water, stage);
   tray.hidden = true;
   document.getElementById('coach').after(tray);
-  return { update, hear, thanks, on, tray, row, quiet, badge, get resting() { return said !== null && !up.has(me); } };
+  return { update, show, hear, thanks, on, tray, row, quiet, badge, get resting() { return said !== null && !up.has(me); } };
 })();

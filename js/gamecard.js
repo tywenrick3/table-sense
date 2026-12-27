@@ -134,7 +134,7 @@ const gamecard = (() => {
   // Everything the card says, from: game, its name; bird; list, the names of your moves; accuracy; before,
   // the accuracy of the games before; won, or null for a draw; moves, how many in all, and word what they are; thing, what this game calls a move; them, the other player; ended, how it ended in words, where nobody simply won
   function facts({ game, bird, list, accuracy, before, won, moves, word = 'move', thing = 'move', them, ended }) {
-    if (accuracy !== null) remember(game, bird);
+    if (accuracy !== null) { remember(game, bird); if (typeof secrets !== 'undefined') secrets.bird(bird); }
     const all = tally(list), count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
     const said = ['brilliant', 'great', 'mistake', 'blunder'].filter(x => all[x]).map(x => count(all[x], x === 'mistake' || x === 'blunder' ? x : `${x} move`)), words = said.length < 2 ? said.join('') : `${said.slice(0, -1).join(', ')} and ${said[said.length - 1]}`;
     const line = who => `${words ? `${words}. ` : ''}${ended ? ended : won === null ? `A draw after ${count(moves, word)}` : `${won ? 'You' : who} won in ${count(moves, word)}`}.`;

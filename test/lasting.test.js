@@ -15,7 +15,7 @@ function browser(id, { game = 'chess', pressed = null } = {}) {
   const el = () => { const on = {}; return { classList: { add() {} }, setAttribute() {}, append() {}, remove() {}, showModal() { me.dialogs.push(this); }, addEventListener: (k, f) => { on[k] = f; }, querySelectorAll: () => [], querySelector: () => ({}), pick(v) { this.returnValue = v; on.close(); }, close() { this.pick(''); } }; };
   const body = { append() {} };
   const world = {
-    location: { pathname: `/${game}/`, replace: u => { me.went = u; } }, NET_ROOT: '/', localStorage: store(shared), sessionStorage: store(tab), pictures: { draw: p => `<svg>${p}</svg>` }, people: { ask: async () => ({ friends: [] }) },
+    location: { pathname: `/${game}/`, replace: u => { me.went = u; } }, NET_ROOT: '/', secrets: { together() {}, earn() {} }, localStorage: store(shared), sessionStorage: store(tab), pictures: { draw: p => `<svg>${p}</svg>` }, people: { ask: async () => ({ friends: [] }) },
     lake: { call() {}, calm: { matches: true } },
     document: { body, activeElement: body, createElement: el, querySelector: () => null, addEventListener: (k, f) => { me.clicks = f; } },
     net: { id, who: {}, pressed, get peers() { return peers; }, account: () => null, friends: () => '', handlers: { onWho() { me.draws++; } }, sent: async () => {}, leave() { me.left = true; }, keep: (k, v) => me.kept.push([k, v]),

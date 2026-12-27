@@ -56,11 +56,4 @@
   .hs-story .row { --card: 63px; }
 }
 /* the scholar duck, when it is found (history.js) */
-.hs-secret { position: fixed; z-index: 20; right: 24px; bottom: calc(24px + env(safe-area-inset-bottom)); width: min(460px, calc(100vw - 24px)); display: flex; align-items: center; gap: 18px; padding: 18px 20px; box-sizing: border-box; border: 2px solid #22304a; animation: hs-found .5s both; }
-.hs-secret h2 { margin: 0 0 4px; font: 700 1.35rem/1.25 var(--head); } .hs-secret p { margin: 0 0 12px; line-height: 1.45; }
-.hs-swim { flex: none; width: 130px; height: 130px; padding: 22px 10px 0; overflow: hidden; background: linear-gradient(#f3cfae 84%, #7fb0b8 84%); border: 0; border-radius: var(--round); cursor: pointer; }
-.hs-swim .rx-big, .hs-swim .rx-cut { display: block; }
-@keyframes hs-found { from { transform: translateY(40px); opacity: 0; } }
-@media (max-width: 700px) { .hs-secret { right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); gap: 14px; padding: 14px; } .hs-swim { width: 104px; height: 108px; } }
-@media (prefers-reduced-motion: reduce) { .hs-secret { animation: none; } }
 .hs-more a.read::after { content: '✓'; margin-left: 6px; }

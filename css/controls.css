@@ -51,7 +51,7 @@ button.ctl-line::after { display: none; } /* it does something, and leads nowher
 @media (hover: hover) { .rx-hide button:hover, .rx [data-react]:not([aria-disabled]):hover span { text-decoration: underline; text-underline-offset: 3px; } }
 /* the duck of this game has a line of its own, and says how to get it until you have it */
 .rx > .rx-row > .own { display: grid; grid-column: 1 / -1; grid-template-columns: calc((100% - 16px) / 3) minmax(0, 1fr); justify-items: center; align-items: center; gap: 8px; text-align: left; } .rx > .rx-row > .own .duck { width: min(100%, 56px); } .rx > .rx-row > .own span { justify-self: start; } .rx-row > .locked { cursor: default; }
-.rx-row > .locked .duck, .strip > .rx-row .locked .duck { filter: grayscale(1) contrast(.75) brightness(1.15); opacity: .75; } .rx > .rx-row > .rx-told { display: none; }
+.rx-row > .locked .duck, .strip > .rx-row .locked .duck { filter: grayscale(1) contrast(.75) brightness(1.15); opacity: .75; } .rx > .rx-row > .rx-told:not(.always) { display: none; } .rx > .rx-row > .always { grid-column: 1 / -1; margin: 0; } .rx-row > .extra.locked { cursor: pointer; } .rx > .rx-row > .extra { display: grid; justify-items: center; align-content: start; gap: 5px; } .rx > .rx-row > .extra .duck { width: min(100%, 56px); }
 .rx-badge:empty { display: none; }
 .strip .rx { display: none; }
 .strip.talking .rx { display: block; order: -3; flex: 1 0 100%; padding: 2px 34px 0 0; border: 0; background: none; } .strip .rx-hide { margin-top: 2px; }

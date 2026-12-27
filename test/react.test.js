@@ -18,7 +18,7 @@ const world = {
   location: { pathname: '/chess/' }, localStorage: { getItem: k => stored[k] || null },
   setTimeout: (f, ms) => timers.push([now + ms, f]), Date: { now: () => now }, innerWidth: 390, innerHeight: 800, scrollX: 0, scrollY: 0,
 };
-const start = () => new Function(...Object.keys(world), `${read('js/ducks.js')}\n${read('js/react.js')}\nreturn reactions;`)(...Object.values(world));
+const start = () => new Function(...Object.keys(world), `${read('js/ducks.js')}\n${read('js/secrets.js')}\n${read('js/flock.js')}\n${read('js/react.js')}\nreturn reactions;`)(...Object.values(world));
 const later = ms => { now += ms; for (const t of timers.splice(0)) if (t[0] <= now) t[1](); else timers.push(t); };
 const click = data => press.click({ target: { closest: () => ({ dataset: data }) } });
 let r = start(), water = world.document.body.children[0];
@@ -46,7 +46,7 @@ assert(sent.length === 2, 'and again after three seconds');
 later(3000);
 
 // Hearing: only people at the table, only what is in the list, and not too often
-for (const n of [-1, 15, 1.5, '1', null, undefined, {}]) r.hear('ana', n);
+for (const n of [-1, 21, 1.5, '1', null, undefined, {}]) r.hear('ana', n);
 r.hear('door', 1);
 r.hear('stranger', 1);
 assert(!shown(), 'nothing from strangers, and nothing that is not in the list');

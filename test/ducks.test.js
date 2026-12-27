@@ -6,7 +6,7 @@ global.localStorage = { getItem: k => (k in S ? S[k] : null), setItem: (k, v) =>
 const ducks = new Function(`${read('js/ducks.js')}\nreturn ducks;`)(), sfx = require('../js/sound.js'), gamecard = require('../js/gamecard.js');
 
 const games = Object.keys(ducks.LESSONS);
-assert(games.length === 7 && ducks.count === 15, 'seven more ducks, and a secret');
+assert(games.length === 7 && ducks.count === 21, 'seven more ducks, and seven secrets');
 for (const [i, g] of games.entries()) {
   const lessons = (read(`${g}/js/lessons.js`).match(/^\s*\{ (?:later: true, )?title: '[^']+',(?: later: true,)? steps: \[/gm) || []).length;
   assert(lessons === ducks.LESSONS[g], `${g} has ${lessons} lessons`);

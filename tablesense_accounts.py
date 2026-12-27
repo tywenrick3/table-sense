@@ -95,13 +95,15 @@ USERNAME_RE = re.compile(r'^[A-Za-z0-9]{3,20}$')
 # What follows people from one device to another: what the browser keeps under the same
 # names after "ts-". The browser's side is js/sync.js
 LISTED = ('mahjong', 'backgammon', 'cribbage', 'hanafuda', 'go', 'chess', 'durak')  # in the order of the site
+LISTS = {'history': LISTED,  # the games whose history they have read
+         'ducks': ('pair', 'traveller', 'comeback', 'tea', 'night', 'crane')}  # the ducks they have found (js/secrets.js has the same list)
 FINISHED = {'bg-finished', 'chess-finished', 'cribbage-finished', 'durak-finished', 'go-finished', 'hanafuda-finished', 'mahjong-finished'}
 LEARN = {f'learn-{g}' for g in LISTED}
 SOLVED = {'chess-solved'}
 PLAYED = {'played'}          # which game, and when it ended. Only the server uses this
 BIRDS = ('crane', 'swallow', 'swan', 'sandpiper', 'owl', 'kingfisher', 'cormorant', 'goose')  # what a review says you played like, the best first (js/gamecard.js)
 GAMES = tuple(sorted(LISTED))
-SETTINGS = {'bg-prefs', 'bg-score', 'cribbage-prefs', 'hanafuda-prefs', 'go-prefs', 'chess-prefs', 'durak-prefs', 'mahjong-prefs', 'mj-coach'}
+SETTINGS = {'bg-prefs', 'bg-score', 'cribbage-prefs', 'hanafuda-prefs', 'go-prefs', 'chess-prefs', 'durak-prefs', 'mahjong-prefs', 'mj-coach', 'ducks-on'}
 
 TABLES = '''
 CREATE TABLE IF NOT EXISTS people (id INTEGER PRIMARY KEY AUTOINCREMENT, mail TEXT UNIQUE NOT NULL, username TEXT NOT NULL, handle TEXT UNIQUE NOT NULL,
@@ -212,10 +214,10 @@ def tidy(m):
         if not isinstance(v, dict) or any(g not in GAMES or b not in BIRDS for g, b in v.items()):
             return None
         v, most = dict(sorted(v.items())), MAX_BODY
-    elif what == 'history':  # the games whose history they have read
-        if not isinstance(v, list) or any(not isinstance(g, str) or g not in GAMES for g in v):
+    elif what in LISTS:
+        if not isinstance(v, list) or any(not isinstance(g, str) or g not in LISTS[what] for g in v):
             return None
-        v, most = [g for g in LISTED if g in v], MAX_BODY
+        v, most = [g for g in LISTS[what] if g in v], MAX_BODY
     elif what in SETTINGS:
         if not isinstance(v, str):
             return None
@@ -500,8 +502,8 @@ class Accounts:
                         new = list(dict.fromkeys([*json.loads(old[0]), *v]))[-200:]
                     elif old and what == 'birds':
                         new = best(json.loads(old[0]), v)
-                    elif old and what == 'history':
-                        new = [g for g in LISTED if g in v or g in json.loads(old[0])]
+                    elif old and what in LISTS:
+                        new = [g for g in LISTS[what] if g in v or g in json.loads(old[0])]
                     if new == v:
                         own.add((what, at))
                     if not old or pack(new) != old[0]:

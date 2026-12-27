@@ -43,17 +43,17 @@
       ${here.length ? `<ul class="yo-games">${here.map(g => `<li><img src="../icons/${g.game}.svg" alt=""><div><a href="../${g.game}/"><strong>${GAMES[g.game]}</strong></a>${line(g)}${g.review ? `<a class="again" href="../${g.game}/review.html">Review ${g.review === g.finished ? (g.review === 1 ? 'it' : 'them') : `the last ${g.review}`}</a>` : g.lessons && g.lessons < g.of ? `<a class="again" href="../${g.game}/learn.html">Carry on learning</a>` : ''}</div></li>`).join('')}</ul>` : ''}`;
   }
   // The best bird you have been in each game (gamecard.js). It is counted when you review a game
-  const some = g => g[0].toUpperCase() + g.slice(1), flock = (birds, tag = 'ul') => `<${tag} class="yo-birds">${Object.keys(GAMES).filter(g => birds && gamecard.RANK.includes(birds[g])).map(g => `<li>${gamecard.portrait(birds[g])}<strong>${some(birds[g])}</strong><span>${GAMES[g]}</span></li>`).join('')}</${tag}>`;
+  const some = g => g[0].toUpperCase() + g.slice(1), flight = (birds, tag = 'ul') => `<${tag} class="yo-birds">${Object.keys(GAMES).filter(g => birds && gamecard.RANK.includes(birds[g])).map(g => `<li>${gamecard.portrait(birds[g])}<strong>${some(birds[g])}</strong><span>${GAMES[g]}</span></li>`).join('')}</${tag}>`;
   const birds = () => {
     const mine = gamecard.best(), any = Object.keys(GAMES).some(g => mine[g]);
-    return `<h2>Your best birds</h2><p>${any ? 'A review tells you which bird you played like. This is the best you have been in each game.' : 'A review tells you which bird you played like. Review a finished game, and the best you have been in it is kept here.'}</p>${any ? flock(mine) : ''}
+    return `<h2>Your best birds</h2><p>${any ? 'A review tells you which bird you played like. This is the best you have been in each game.' : 'A review tells you which bird you played like. Review a finished game, and the best you have been in it is kept here.'}</p>${any ? flight(mine) : ''}
       <details><summary>What the birds mean</summary><p>From the best down:</p><ol>${gamecard.RANK.map(b => `<li>${gamecard.WHY[b]}</li>`).join('')}</ol></details>`;
   };
   // One duck for each game, earned in its lessons (ducks.js)
   const flotilla = () => `<h2>Your ducks</h2><p>Finish all the lessons of a game to earn its duck, and send it when you play that game with a friend.</p><ul class="yo-ducks">${Object.keys(GAMES).map(g => {
     const { done, of } = ducks.learned(g), has = done === of;
     return `<li class="${has ? '' : 'grey'}"><a href="../${g}/learn.html">${ducks.tile(ducks.of(g))}<strong>${GAMES[g]}</strong></a><span>${has ? 'Yours' : `${done} of ${of} lessons`}</span></li>`;
-  }).join('')}${ducks.found() ? `<li>${ducks.tile(ducks.SECRET)}<strong>Scholar</strong><span>You read every history</span></li>` : ''}</ul>`;
+  }).join('')}${secrets.NAMES.filter(secrets.has).map(n => { const [name, why] = secrets.tile(n); return `<li>${ducks.tile(secrets.number(n))}<strong>${name}</strong><span>${why}</span></li>`; }).join('')}</ul>${flock.more() ? '<button type="button" class="lk-btn" data-do="ducks">Choose your ducks for the table</button>' : ''}`;
   // The games in this browser go to your account
   async function settle() {
     const { me } = page;
@@ -134,7 +134,7 @@
   // how: what you are to each other, as the server says
   async function show(f, how) {
     const CARD = {
-      friend: [[doing(f) !== `@${f.username}` && doing(f), most(f.favourites) && `Plays most: ${most(f.favourites)}`, Object.keys(f.birds || {}).length > 0 && { html: `<p>Best bird in each game</p>${flock(f.birds)}` }, tally(f).length && 'Games you two have finished', tally(f)], [f.here ? ['play', 'Invite to a game'] : null, ['', 'Close'], ['unfriend', 'Remove friend'], ['block', 'Block']]],
+      friend: [[doing(f) !== `@${f.username}` && doing(f), most(f.favourites) && `Plays most: ${most(f.favourites)}`, Object.keys(f.birds || {}).length > 0 && { html: `<p>Best bird in each game</p>${flight(f.birds)}` }, tally(f).length && 'Games you two have finished', tally(f)], [f.here ? ['play', 'Invite to a game'] : null, ['', 'Close'], ['unfriend', 'Remove friend'], ['block', 'Block']]],
       asks: [['They would like to be friends.'], [['yes', 'Yes, be friends'], ['no', 'No'], ['block', 'Block']]],
       asked: [['You have asked to be friends. They have not answered yet.'], [['', 'Close']]],
       none: [[], [['ask', 'Ask to be friends'], ['', 'Close'], ['block', 'Block']]],
@@ -272,6 +272,7 @@
       sync.left(clear);
       out();
     },
+    ducks: () => flock.pick(secrets.mine(), () => sync.now()),
     download: () => { location.href = `${people.root}api/me/data`; },
     remove: async () => { if (await lake.ask({ title: 'Delete your account?', text: `Your profile and everything saved with it will be deleted for good. ${sync.apart ? 'Your games go from this browser too.' : 'The games kept in this browser stay here.'}`, yes: 'Delete my account', no: 'Keep my account' })) { await people.ask('delete', {}); sync.forget(); out(); } },
   };

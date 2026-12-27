@@ -17,6 +17,7 @@ const finished = (() => {
       if (err instanceof SyntaxError) { localStorage.removeItem(key); return keep(what, item); } // damaged: start again
       return null; // full or off
     }
+    if (typeof secrets !== 'undefined') secrets.finished();
     return when;
   }
   return { keep };
