@@ -60,7 +60,11 @@ set('ts-ducks-last', ['night', 'pair']); assert(row() === 'hello,haha,wow,ouch,o
 set('ts-ducks-on', ['crane', 'tea', 'hello', 'pair', 'dragon']); assert(row() === 'hello,pair,tea,crane' && row(false) === 'hello,tea,crane', 'what you picked, and nothing else');
 set('ts-ducks-on', ['hello', 'haha', 'wow', 'ouch', 'oops', 'think', 'own', 'tea']); assert(row() === usual, 'never more than seven');
 for (const bad of ['{', '[]', '7', '["dragon"]', '[null]']) { S['ts-ducks-on'] = bad; S['ts-ducks-last'] = bad; assert(row().split(',').length === 7, `damaged: ${bad}`); }
-assert(['hello', 'own', 'crane'].map(n => flock.number(n, 9)).join() === '0,9,20', 'their numbers');
+assert(['hello', 'own', 'chess', 'crane'].map(n => flock.number(n, 9)).join() === '0,9,12,20', 'their numbers');
+const learn = g => set(`ts-learn-${g}`, { at: 0, done: Array.from({ length: ducks.LESSONS[g] }, (_, i) => i) });
+fresh(); set('ts-ducks-on', ['hello', 'chess']); assert(row() === 'hello', 'a duck you have not earned stays away'); learn('chess'); assert(row() === 'hello,chess' && flock.more(), 'and then it goes to every table');
+set('ts-ducks-on', ['own', 'chess', 'wow']); assert(flock.at(true, 'chess').join() === 'wow,own' && flock.at(true, 'go').join() === 'wow,own,chess', 'at its own table it is there once');
+S['ts-ducks-on'] = 'null'; assert(row() === usual, 'the usual ones do not change until you pick');
 assert(read('js/sync.js').includes("'ducks-on']") && read('tablesense_accounts.py').includes("'ducks-on'}"), 'what you picked follows your account');
 
 // ---- the same list everywhere, and no word of them ----

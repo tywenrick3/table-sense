@@ -54,12 +54,12 @@ const learn = {
     if (own >= 0) $('lessons').closest('nav').after(prize);
     function duck() {
       if (own < 0) return;
-      const left = total - done.size, html = left ? `<span class="ln-grey">${ducks.tile(own)}</span><p>Finish all ${total} lessons and this duck is yours, to send when you play ${called} with a friend. ${left} to go.</p>`
-        : `<button type="button" data-swim aria-label="Show the ${called} duck">${swims()}</button><p>The ${called} duck is yours. Send it when you play ${called} with a friend.</p>`;
+      const left = total - done.size, html = left ? `<span class="ln-grey">${ducks.tile(own)}</span><p>Finish all ${total} lessons and this duck is yours, to send in any game you play with a friend. ${left} to go.</p>`
+        : `<button type="button" data-swim aria-label="Show the ${called} duck">${swims()}</button><div><p>The ${called} duck is yours. It is there when you play ${called} with a friend, and you can pick it for the other games too.</p><button type="button" class="lk-btn" data-pick>Choose your ducks</button></div>`;
       if (prize.dataset.left !== String(left)) { prize.innerHTML = html; prize.dataset.left = left; }
     }
     function quack() { if (typeof sfx !== 'undefined') { sfx.prepare('duck'); for (const one of ducks.heard(own)) sfx.play(...one); } }
-    prize.addEventListener('click', e => { const b = e.target.closest('[data-swim]'); if (b) { b.innerHTML = swims(); quack(); } });
+    prize.addEventListener('click', e => { const b = e.target.closest('[data-swim]'); if (b) { b.innerHTML = swims(); quack(); } if (e.target.closest('[data-pick]')) flock.pick(); });
 
     function show() {
       state = {};
@@ -78,7 +78,7 @@ const learn = {
       if (state.text && p.getBoundingClientRect().bottom > innerHeight) p.scrollIntoView({ block: 'end', behavior: lake.calm.matches ? 'auto' : 'smooth' });
     }
 
-    const yours = () => (won ? `<div class="ln-won">${swims()}<div><h2>The ${called} duck is yours</h2><p>Send it when you play ${called} with a friend.</p></div></div>` : '');
+    const yours = () => (won ? `<div class="ln-won">${swims()}<div><h2>The ${called} duck is yours</h2><p>It is there when you play ${called} with a friend, and you can pick it for the other games too.</p></div></div>` : '');
     function panel() {
       const s = now();
       if (!s) {

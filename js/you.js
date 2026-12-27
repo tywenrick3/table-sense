@@ -50,7 +50,7 @@
       <details><summary>What the birds mean</summary><p>From the best down:</p><ol>${gamecard.RANK.map(b => `<li>${gamecard.WHY[b]}</li>`).join('')}</ol></details>`;
   };
   // One duck for each game, earned in its lessons (ducks.js)
-  const flotilla = () => `<h2>Your ducks</h2><p>Finish all the lessons of a game to earn its duck, and send it when you play that game with a friend.</p><ul class="yo-ducks">${Object.keys(GAMES).map(g => {
+  const flotilla = () => `<h2>Your ducks</h2><p>Finish all the lessons of a game to earn its duck, and send it in any game you play with a friend.</p><ul class="yo-ducks">${Object.keys(GAMES).map(g => {
     const { done, of } = ducks.learned(g), has = done === of;
     return `<li class="${has ? '' : 'grey'}"><a href="../${g}/learn.html">${ducks.tile(ducks.of(g))}<strong>${GAMES[g]}</strong></a><span>${has ? 'Yours' : `${done} of ${of} lessons`}</span></li>`;
   }).join('')}${secrets.NAMES.filter(secrets.has).map(n => { const [name, why] = secrets.tile(n); return `<li>${ducks.tile(secrets.number(n))}<strong>${name}</strong><span>${why}</span></li>`; }).join('')}</ul>${flock.more() ? '<button type="button" class="lk-btn" data-do="ducks">Choose your ducks for the table</button>' : ''}`;
@@ -272,7 +272,7 @@
       sync.left(clear);
       out();
     },
-    ducks: () => flock.pick(secrets.mine(), () => sync.now()),
+    ducks: () => flock.pick(() => sync.now()),
     download: () => { location.href = `${people.root}api/me/data`; },
     remove: async () => { if (await lake.ask({ title: 'Delete your account?', text: `Your profile and everything saved with it will be deleted for good. ${sync.apart ? 'Your games go from this browser too.' : 'The games kept in this browser stay here.'}`, yes: 'Delete my account', no: 'Keep my account' })) { await people.ask('delete', {}); sync.forget(); out(); } },
   };

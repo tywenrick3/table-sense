@@ -1,6 +1,6 @@
 // react.js — quick reactions at a table with friends: a duck that says Hello, Ouch, Oops,
 // Thinking or, once the game is over, Good game, and one that belongs to the game and has to
-// be earned in its lessons (ducks.js). There is nothing to type. A reaction is
+// be earned in its lessons (ducks.js), and then goes to every table. There is nothing to type. A reaction is
 // only its number in the list in ducks.js, sent past the game to everyone at the table (net.js).
 //
 // The duck comes up large beside whoever sent it, for everyone to see, with a sound of its own.
@@ -44,15 +44,16 @@ const reactions = (() => {
   let drawn = '';
   function show() {
     const own = GAMES_OWN < 0 ? null : ducks.learned(ducks.sound(GAMES_OWN)), yours = own && own.done === own.of, left = own && own.of - own.done;
-    const list = on() ? flock.at(others.length === 1 && secrets.pals(others[0].cid)).filter(n => n !== 'own' || own) : [], many = list.some(n => secrets.NAMES.includes(n)); // the pair is for the two of you
+    const list = on() ? flock.at(others.length === 1 && secrets.pals(others[0].cid), own && ducks.sound(GAMES_OWN)).filter(n => n !== 'own' || own) : [], many = list.filter(n => !flock.usual(n)).length > 1; // the pair is for the two of you
     const html = list.map(n => {
-      const i = n === 'hello' && over ? GAME : flock.number(n, GAMES_OWN), cls = many && (n === 'own' || secrets.NAMES.includes(n)) ? 'extra' : n === 'own' ? 'own' : '';
+      const i = n === 'hello' && over ? GAME : flock.number(n, GAMES_OWN), cls = flock.usual(n) ? '' : many ? 'extra' : 'own';
       if (n === 'own' && !yours) return `<button type="button" class="${cls} locked" data-locked aria-expanded="${told}">${draw(i)}<span>${many ? 'Not yours yet' : `Finish the lessons and this duck is yours. ${left} to go.`}</span></button>`;
       return `<button type="button"${cls && ` class="${cls}"`} data-react="${i}"${said !== null ? ' aria-disabled="true"' : ''}>${draw(i)}<span>${said === i ? 'Sent' : ducks.word(i)}</span></button>`;
     }).join('') + (told && list.includes('own') && !yours ? `<p class="rx-told${many ? ' always' : ''}">Finish the lessons and this duck is yours. ${left} to go.</p>` : '');
     const hide = list.length ? here().map(o => `<button type="button" data-quiet="${safe(o.cid)}">${hidden.has(o.cid) ? 'Show' : 'Hide'} ${safe(o.name)}’s reactions</button>`).join('') + (flock.more() ? '<button type="button" data-pick>Choose your ducks</button>' : '') : '';
     if (html + hide === drawn) return;
     drawn = html + hide;
+    if (typeof sfx !== 'undefined') for (const n of list) if (n in ducks.LESSONS) sfx.prepare(ducks.heard(ducks.of(n))[1][0].replace('rattle', 'dice')); // another game's sounds
     const was = [row, quiet].some(el => el.contains(document.activeElement)) && document.activeElement, key = was && (was.dataset.locked !== undefined ? '[data-locked]' : was.dataset.pick !== undefined ? '[data-pick]' : was.dataset.react ? `[data-react="${was.dataset.react}"]` : `[data-quiet="${was.dataset.quiet}"]`);
     row.innerHTML = html;
     quiet.innerHTML = hide;
@@ -197,7 +198,7 @@ const reactions = (() => {
     const b = e.target.closest('[data-react], [data-quiet], [data-locked], [data-pick]');
     if (!b) return;
     if (b.dataset.locked !== undefined) { told = !told; show(); return; }
-    if (b.dataset.pick !== undefined) { flock.pick(GAMES_OWN, () => { drawn = ''; show(); strip.show(); }); return; }
+    if (b.dataset.pick !== undefined) { flock.pick(() => { drawn = ''; show(); strip.show(); }); return; }
     if (b.dataset.thanks !== undefined) { thank(); return; }
     if (b.dataset.react) { say(Number(b.dataset.react)); return; }
     const cid = b.dataset.quiet;

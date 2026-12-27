@@ -126,12 +126,13 @@
 .dk-buttons { display: flex; flex-wrap: wrap; gap: 10px; }
 /* picking which ones you have at the table (js/flock.js) */
 .dk-pick { width: min(560px, calc(100vw - 24px)); max-height: calc(100svh - 24px); overflow-y: auto; box-sizing: border-box; }
-.dk-all { display: grid; grid-template-columns: repeat(auto-fill, minmax(82px, 1fr)); gap: 14px 8px; margin: 16px 0 12px; }
+.dk-all { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 14px 8px; margin: 16px 0 12px; }
 .dk-all label { position: relative; display: grid; justify-items: center; align-content: start; gap: 5px; text-align: center; font-size: .95rem; line-height: 1.25; cursor: pointer; }
-.dk-all input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; } .dk-all .duck { width: 72px; border-radius: 11px; outline: 3px solid transparent; outline-offset: 2px; opacity: .55; }
+.dk-all input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; } .dk-all .duck { width: 66px; border-radius: 11px; outline: 3px solid transparent; outline-offset: 2px; opacity: .55; }
 .dk-all :checked + .duck { outline-color: #22304a; opacity: 1; } .dk-all :checked ~ span { font-weight: 700; } .dk-all :disabled { cursor: default; } .dk-all :focus-visible + .duck { outline: 3px solid #2f6b57; outline-offset: 5px; }
 .dk-all :checked ~ span::before { content: '✓ '; }
 .yo-main #ducks > .lk-btn { margin-top: 18px; }
 .dk-pick form { display: block; margin-top: 0; } .dk-room { margin: 0 0 14px; }
 .dk-pick .dk-end { position: sticky; bottom: -26px; margin: 0 -28px -26px; padding: 10px 28px 22px; background: var(--paper, #f5eedf); }
 @media (max-width: 560px) { .lk-ask.dk-pick { padding: 20px 18px; } .dk-pick h2 { font-size: 1.4rem; } .dk-pick .dk-end { bottom: -20px; margin: 0 -18px -20px; padding: 8px 18px 16px; } }
+.dk-pick fieldset { min-width: 0; margin: 16px 0 0; padding: 0; border: 0; } .dk-pick legend { padding: 0; font: 700 1.1rem/1.3 var(--head); } .dk-pick fieldset .dk-all { margin: 10px 0 0; } .dk-pick .dk-end { margin-top: 14px; }

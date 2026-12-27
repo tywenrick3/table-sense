@@ -90,17 +90,16 @@ const secrets = (() => {
       <div><h2>You found ${title}</h2><p>${text}</p><div class="dk-buttons">${flock.more() ? '<button type="button" class="lk-btn" data-choose>Choose your ducks</button>' : ''}<button type="button" class="lk-btn" data-close>Close</button></div></div>`;
     up.addEventListener('click', e => {
       if (e.target.closest('[data-close]')) { close(); return; }
-      if (e.target.closest('[data-choose]')) { close(); flock.pick(mine(), () => { if (typeof reactions !== 'undefined') reactions.show(); }); return; }
+      if (e.target.closest('[data-choose]')) { close(); flock.pick(() => { if (typeof reactions !== 'undefined') reactions.show(); }); return; }
       const b = e.target.closest('.dk-swim');
       if (b) b.innerHTML = b.innerHTML; // it comes up again
     });
   }
-  const mine = () => { const g = Object.keys(ducks.LESSONS).find(g => location.pathname.split('/').includes(g)); return ducks.of(g || Object.keys(ducks.LESSONS).find(g => { const { done, of } = ducks.learned(g); return done === of; }) || 'mahjong'); }; // the one shown for "the game's own"
   function close() { if (!up) return; up.remove(); up = null; soon(500); }
   if (typeof document !== 'undefined') {
     if (table) document.addEventListener('click', e => { if (up && !up.contains(e.target)) { up.remove(); up = null; } });
     else { look(); soon(900); }
   }
-  return { NAMES, KEPT, has, number, tile: name => ALL[name].slice(0, 2), earn, look, bird, finished, together, pals, ask, show, mine };
+  return { NAMES, KEPT, has, number, tile: name => ALL[name].slice(0, 2), earn, look, bird, finished, together, pals, ask, show };
 })();
 if (typeof module !== 'undefined') module.exports = secrets;
