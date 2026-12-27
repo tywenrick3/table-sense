@@ -46,7 +46,7 @@
   const some = g => g[0].toUpperCase() + g.slice(1), flight = (birds, tag = 'ul') => `<${tag} class="yo-birds">${Object.keys(GAMES).filter(g => birds && gamecard.RANK.includes(birds[g])).map(g => `<li>${gamecard.portrait(birds[g])}<strong>${some(birds[g])}</strong><span>${GAMES[g]}</span></li>`).join('')}</${tag}>`;
   const birds = () => {
     const mine = gamecard.best(), any = Object.keys(GAMES).some(g => mine[g]);
-    return `<h2>Your best birds</h2><p>${any ? 'A review tells you which bird you played like. This is the best you have been in each game.' : 'A review tells you which bird you played like. Review a finished game, and the best you have been in it is kept here.'}</p>${any ? flight(mine) : ''}
+    return `<h2>Your bird collection</h2><p>${any ? 'A review tells you which bird you played like. This is the best you have been in each game.' : 'A review tells you which bird you played like. Review a finished game, and the best you have been in it is kept here.'}</p>${any ? flight(mine) : ''}
       <details><summary>What the birds mean</summary><p>From the best down:</p><ol>${gamecard.RANK.map(b => `<li>${gamecard.WHY[b]}</li>`).join('')}</ol></details>`;
   };
   // One duck for each game, earned in its lessons (ducks.js)
@@ -100,7 +100,7 @@
     if (first) { if (!page.editing) render(); } else { redraw(); recount(); }
     people.mark();
   }
-  const seen = me => `Friends see your name, username and picture${most(me.favourites) ? `, and the games you play most: ${most(me.favourites)}` : ', and the games you play most once you have finished some'}${me.birds ? ', and your best bird in each game' : ''}.`;
+  const seen = me => `Friends see your name, username and picture${most(me.favourites) ? `, and the games you play most: ${most(me.favourites)}` : ', and the games you play most once you have finished some'}${me.birds ? ', and your bird collection' : ''}.`;
   function recount() {
     if (document.getElementById('seen')) document.getElementById('seen').textContent = seen(page.me);
     const box = document.getElementById('played'), html = games();
@@ -134,7 +134,7 @@
   // how: what you are to each other, as the server says
   async function show(f, how) {
     const CARD = {
-      friend: [[doing(f) !== `@${f.username}` && doing(f), most(f.favourites) && `Plays most: ${most(f.favourites)}`, Object.keys(f.birds || {}).length > 0 && { html: `<p>Best bird in each game</p>${flight(f.birds)}` }, tally(f).length && 'Games you two have finished', tally(f)], [f.here ? ['play', 'Invite to a game'] : null, ['', 'Close'], ['unfriend', 'Remove friend'], ['block', 'Block']]],
+      friend: [[doing(f) !== `@${f.username}` && doing(f), most(f.favourites) && `Plays most: ${most(f.favourites)}`, Object.keys(f.birds || {}).length > 0 && { html: `<p>Bird collection, the best in each game</p>${flight(f.birds)}` }, tally(f).length && 'Games you two have finished', tally(f)], [f.here ? ['play', 'Invite to a game'] : null, ['', 'Close'], ['unfriend', 'Remove friend'], ['block', 'Block']]],
       asks: [['They would like to be friends.'], [['yes', 'Yes, be friends'], ['no', 'No'], ['block', 'Block']]],
       asked: [['You have asked to be friends. They have not answered yet.'], [['', 'Close']]],
       none: [[], [['ask', 'Ask to be friends'], ['', 'Close'], ['block', 'Block']]],
@@ -183,7 +183,7 @@
       </div><div class="yo-side">
         ${me.friends ? `<section><h2>Add a friend</h2><p>Send them your link. You become friends when they open it and say yes.</p><div class="yo-buttons" style="margin-top:10px"><button type="button" class="lk-btn primary" data-do="copy">Copy my friend link</button><button type="button" class="yo-link" data-do="relink">Make a new link</button></div>
           <form data-form="find"><label class="head" for="find">Or look them up by username</label><div class="yo-row"><input id="find" name="friend" type="search" enterkeyhint="search" maxlength="21" required autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off" data-1p-ignore data-lpignore="true"><button class="lk-btn">Look up</button></div>${wrong()}</form></section>
-        <section><h2>What others see</h2><p id="seen">${seen(me)}</p><div class="yo-set">${tick('findable', me.findable, 'People can find me by my username')}${tick('online', me.online, 'Friends can see when I am here')}${tick('birds', me.birds, 'Friends can see my best birds')}</div>
+        <section><h2>What others see</h2><p id="seen">${seen(me)}</p><div class="yo-set">${tick('findable', me.findable, 'People can find me by my username')}${tick('online', me.online, 'Friends can see when I am here')}${tick('birds', me.birds, 'Friends can see my bird collection')}</div>
           ${me.blocked.length ? `<h3>Blocked</h3><ul class="yo-blocked">${me.blocked.map(f => `<li><span>${clean(f.name)} (@${clean(f.username)})</span><button type="button" class="yo-link" data-do="unblock" data-who="${clean(f.username)}">Unblock</button></li>`).join('')}</ul>` : ''}</section>` : ''}
         <section><h2>Your account</h2><div class="yo-acts">${me.owner ? '<a class="lk-btn" href="../stats/">Visitors and games</a>' : ''}<button type="button" class="lk-btn" data-do="out">Sign out</button><button type="button" class="lk-btn" data-do="download">Download my data</button><button type="button" class="lk-btn" data-do="remove">Delete my account</button></div>
           <p style="margin-top:14px"><a href="../privacy/">What we keep about you</a></p></section>
