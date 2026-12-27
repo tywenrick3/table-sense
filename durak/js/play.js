@@ -31,9 +31,8 @@ const game = {
   // Keep the last games for review.html
   finished(v) {
     if (!v.log) return;
-    const kept = store.get('ts-durak-finished'), list = Array.isArray(kept) ? kept : [], { net } = shell.duel;
-    this.kept = Date.now();
-    store.set('ts-durak-finished', [...list, { when: this.kept, me: v.me, winner: v.winner, fool: v.fool, log: v.log, ...(net && (several(v) ? { names: v.hands.slice(1).map((h, i) => who(v, (v.me + i + 1) % v.hands.length)) } : { friend: shell.them() })) }].slice(-20)); // names go round from the player on your left
+    const { net } = shell.duel;
+    this.kept = finished.keep('durak', { me: v.me, winner: v.winner, fool: v.fool, log: v.log, ...(net && (several(v) ? { names: v.hands.slice(1).map((h, i) => who(v, (v.me + i + 1) % v.hands.length)) } : { friend: shell.them() })) }, Boolean(net)); // names go round from the player on your left
   },
   along: v => Math.min(1, (dealt(v) - v.left) / dealt(v) * .65 + v.gone.length / 36 * .35),
   lost: s => s.teams ? `You hold ${countOf(s.hands[0].length, 'card')} and neither team has won yet. Starting a new game ends this one.` : several(s) ? `You hold ${countOf(s.hands[0].length, 'card')} and nobody is the fool yet. Starting a new game ends this one.` : `You hold ${countOf(s.hands[0].length, 'card')} and the computer holds ${countOf(s.hands[1].length, 'card')}. Starting a new game ends this one.`,

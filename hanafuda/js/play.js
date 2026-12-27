@@ -16,9 +16,7 @@ const hanafuda = {
   // Keep the last games for review.html
   finished(v) {
     if (!v.log) return;
-    const kept = store.get('ts-hanafuda-finished'), list = Array.isArray(kept) ? kept : [];
-    this.kept = Date.now();
-    store.set('ts-hanafuda-finished', [...list, { when: this.kept, me: v.me, winner: v.winner, scores: v.scores, viewing: hana.viewing(v), log: v.log, ...(shell.duel.net && { friend: shell.them() }) }].slice(-20));
+    this.kept = finished.keep('hanafuda', { me: v.me, winner: v.winner, scores: v.scores, viewing: hana.viewing(v), log: v.log, ...(shell.duel.net && { friend: shell.them() }) }, Boolean(shell.duel.net));
   },
   covering() { return false; },
 

@@ -249,7 +249,7 @@ const ui = {
     if (this.state && !this.state.gameOver && engine.gameOver) { counting.played(); if (this.remote) counting.stayed(mp.code); mp.report(engine); just = true; }
     this.state = engine;
     engine.players.forEach(p => { p.name = cleanName(p.name) || 'Player'; });
-    if (just) kept.finish(engine, this.seat, this.friends ? engine.players.filter((p, i) => i !== this.seat && p.human).map(p => p.name) : []);
+    if (just) kept.finish(engine, this.seat, this.friends ? engine.players.filter((p, i) => i !== this.seat && p.human).map(p => p.name) : [], Boolean(this.friends));
     if (this.friends) mp.pair(engine); else lasting.update(null);
     const me = this.seat;
     const you = engine.players[me];

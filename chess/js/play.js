@@ -151,9 +151,7 @@ const chessGame = {
   // Keep the last games for review.html
   finished(v) {
     if (v.moves.length < 4) return;
-    const kept = store.get('ts-chess-finished'), list = Array.isArray(kept) ? kept : [];
-    this.kept = Date.now();
-    store.set('ts-chess-finished', [...list, { when: this.kept, white: v.white, me: v.me, moves: v.moves, result: v.result, ...(shell.duel.net && { friend: shell.them() }) }].slice(-20));
+    this.kept = finished.keep('chess', { white: v.white, me: v.me, moves: v.moves, result: v.result, ...(shell.duel.net && { friend: shell.them() }) }, Boolean(shell.duel.net));
   },
   lost: s => s.moves.length ? `You have played ${plural(Math.ceil(s.moves.length / 2), 'move')}. This game will be lost.` : 'This game will be lost.',
 

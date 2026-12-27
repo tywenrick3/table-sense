@@ -116,9 +116,7 @@ const goGame = {
   finished(v) {
     this.kept = null;
     if (v.moves.length < 2 || v.goal) return; // the review measures points, and the capture game has none
-    const kept = store.get('ts-go-finished'), list = Array.isArray(kept) ? kept : [];
-    this.kept = Date.now();
-    store.set('ts-go-finished', [...list, { when: this.kept, size: v.size, black: v.black, me: v.me, moves: v.moves, dead: v.dead, result: v.result, ...(shell.duel.net && { friend: shell.them() }) }].slice(-20));
+    this.kept = finished.keep('go', { size: v.size, black: v.black, me: v.me, moves: v.moves, dead: v.dead, result: v.result, ...(shell.duel.net && { friend: shell.them() }) }, Boolean(shell.duel.net));
   },
   lost: s => s.moves.length ? `You have played ${plural(Math.ceil(s.moves.length / 2), 'move')}. This game will be lost.` : 'This game will be lost.',
 

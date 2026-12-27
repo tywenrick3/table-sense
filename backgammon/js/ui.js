@@ -601,8 +601,7 @@ const ui = {
       store.set('ts-bg-score', score);
     }
     sfx.play(this.game.result.winner === this.me ? 'win' : 'lose', { after: .4 });
-    const done = store.get('ts-bg-finished');
-    store.set('ts-bg-finished', [...(Array.isArray(done) ? done : []), { when: Date.now(), game: this.game.toJSON(), ...(this.table && { me: this.me, friend: this.them() }) }].slice(-20));
+    finished.keep('bg', { game: this.game.toJSON(), ...(this.table && { me: this.me, friend: this.them() }) }, Boolean(this.table));
   },
 
   score() { const s = store.get('ts-bg-score'); return [0, 1].map(i => (Array.isArray(s) && Number.isSafeInteger(s[i]) ? s[i] : 0)); },

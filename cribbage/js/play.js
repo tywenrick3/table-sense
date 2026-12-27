@@ -16,9 +16,7 @@ const cribbage = {
   // Keep the last games for review.html
   finished(v) {
     if (!v.log) return;
-    const kept = store.get('ts-cribbage-finished'), list = Array.isArray(kept) ? kept : [];
-    this.kept = Date.now();
-    store.set('ts-cribbage-finished', [...list, { when: this.kept, me: v.me, winner: v.winner, scores: v.scores, log: v.log, ...(shell.duel.net && { friend: shell.them() }) }].slice(-20));
+    this.kept = finished.keep('cribbage', { me: v.me, winner: v.winner, scores: v.scores, log: v.log, ...(shell.duel.net && { friend: shell.them() }) }, Boolean(shell.duel.net));
   },
   mineToCount(v, ui) { return v.show && v.show.seat === v.me && ui.pref('count') && this.counted !== `${v.round}-${v.show.at}`; },
   covering(v) { return this.mineToCount(v, shell); },

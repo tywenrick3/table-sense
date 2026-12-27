@@ -22,11 +22,11 @@ const kept = {
   keepRiichi(engine) { this.write(() => localStorage, 'ts-riichi-game', engine); },
   // The last finished games, simple and full riichi together, for review.html (mahjong/js/analysis.js)
   finished() { const l = this.read(() => localStorage, 'ts-mahjong-finished'); return Array.isArray(l) ? l.filter(Boolean) : []; },
-  // friends: the names of the people who played too
-  finish(v, me, friends) {
+  // friends: the names of the people who played too. together: at a table that others can reach, whatever its host says of them
+  finish(v, me, friends, together) {
     if (!v.moves) return; // a game begun before they were kept
     const rich = v.rules === 'riichi';
-    this.write(() => localStorage, 'ts-mahjong-finished', [...this.finished(), { when: Date.now(), me, rules: rich ? 'riichi' : 'simple', rounds: v.rounds, ...(rich && { winds: v.winds, red: v.red }), names: v.players.map(p => p.name), scores: v.scores, moves: v.moves, ...(friends.length && { friends }) }].slice(-20));
+    finished.keep('mahjong', { me, rules: rich ? 'riichi' : 'simple', rounds: v.rounds, ...(rich && { winds: v.winds, red: v.red }), names: v.players.map(p => p.name), scores: v.scores, moves: v.moves, ...(friends.length && { friends }) }, together);
   },
   // What you last chose: { full, winds, red }
   prefs() { const p = this.read(() => localStorage, 'ts-mahjong-prefs') || {}; return { full: p.full === true, winds: p.winds === 2 ? 2 : 1, red: p.red !== false }; },
