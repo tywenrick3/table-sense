@@ -10,28 +10,46 @@ const story = (place, piece) => {
   reading();
 };
 
-// A story counts as read when its middle has been on the screen for a moment, and the page when all of
-// them have. Which games you have read is kept here, and follows your account (ts-history)
+// A page counts as read when every story on it has come past, however quickly, and it has been open for a few
+// seconds. Jumping to the end leaves some out. Which games you have read is kept here, and follows your
+// account (ts-history). The links to the other games show a tick for those
 function reading() {
-  const game = location.pathname.split('/').at(-2), left = new Map([...document.querySelectorAll('.hs-story')].map(el => [el, 3])); // half seconds
-  if (ducks.of(game) < 0 || ducks.read().includes(game)) return;
-  const key = `ts-reading-${game}`; // the ones read so far, if you leave and come back
-  try { const had = JSON.parse(sessionStorage.getItem(key)) || []; [...left.keys()].forEach((el, i) => { if (had.includes(i)) left.delete(el); }); } catch (err) { /* off */ }
-  const all = [...document.querySelectorAll('.hs-story')], timer = setInterval(() => {
-    if (document.hidden) return;
-    for (const [el, n] of left) {
-      const r = el.getBoundingClientRect(), middle = (r.top + r.bottom) / 2;
-      if (middle < 0 || middle > innerHeight) continue;
-      if (n > 1) { left.set(el, n - 1); continue; }
-      left.delete(el);
-      try { sessionStorage.setItem(key, JSON.stringify(all.flatMap((a, i) => (left.has(a) ? [] : [i])))); } catch (err) { /* off */ }
-    }
-    if (left.size) return;
+  const game = location.pathname.split('/').at(-2), all = [...document.querySelectorAll('.hs-story')], key = `ts-reading-${game}`;
+  if (ducks.of(game) < 0) return;
+  ticks();
+  addEventListener('pageshow', ticks);
+  addEventListener('storage', ticks); // read in another tab
+  if (found() || ducks.read().includes(game)) return;
+  let seen = new Set(), seconds = 0;
+  try { seen = new Set(JSON.parse(sessionStorage.getItem(key)) || []); } catch (err) { /* off */ } // if you leave and come back
+  const look = new IntersectionObserver(l => {
+    for (const { target, isIntersecting } of l) if (isIntersecting) seen.add(all.indexOf(target));
+    try { sessionStorage.setItem(key, JSON.stringify([...seen])); } catch (err) { /* off */ }
+  });
+  all.forEach(el => look.observe(el));
+  const timer = setInterval(() => {
+    if (document.hidden || (seconds += .5) < 6 || !all.every((el, i) => seen.has(i))) return;
     clearInterval(timer);
-    const had = ducks.found();
-    try { localStorage.setItem('ts-history', JSON.stringify([...ducks.read(), game])); } catch (err) { return; }
-    if (!had && ducks.found()) secret();
+    look.disconnect();
+    try { localStorage.setItem('ts-history', JSON.stringify([...new Set([...ducks.read(), game])])); } catch (err) { return; }
+    ticks();
+    found();
   }, 500);
+}
+function ticks() {
+  const read = ducks.read();
+  for (const a of document.querySelectorAll('.hs-more a')) {
+    const done = read.includes(a.pathname.split('/').at(-2));
+    a.classList.toggle('read', done);
+    if (done) a.title = 'You have read this'; else a.removeAttribute('title');
+  }
+}
+// Shown once, on whichever history page is open when you have them all, also when the last came from another device
+function found() {
+  if (!ducks.found()) return false;
+  try { if (localStorage.getItem('ts-scholar') === 'met') return true; localStorage.setItem('ts-scholar', 'met'); } catch (err) { return true; }
+  secret();
+  return true;
 }
 
 // All of them: the scholar duck comes up, which nothing on the site has mentioned

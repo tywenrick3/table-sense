@@ -63,3 +63,4 @@
 @keyframes hs-found { from { transform: translateY(40px); opacity: 0; } }
 @media (max-width: 700px) { .hs-secret { right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); gap: 14px; padding: 14px; } .hs-swim { width: 104px; height: 108px; } }
 @media (prefers-reduced-motion: reduce) { .hs-secret { animation: none; } }
+.hs-more a.read::after { content: '✓'; margin-left: 6px; }
