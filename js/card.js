@@ -35,12 +35,13 @@ const card = {
   },
   // The lesson that covers a mistake (teach.js in each game). covers: how many mistakes it is about, on the
   // summary. The lesson then offers the way back to this game, and to this move if at is given
+  // Without a game (when is null), the browser's own way back has to do
   lesson(game, title, when, at, covers) {
     const n = teach.LESSONS[title], to = at === undefined ? when : `${when}.${at}`;
     let done = false;
     try { done = JSON.parse(localStorage.getItem(`ts-learn-${game}`)).done.includes(n - 1); } catch (err) { /* none yet */ }
     const what = covers ? `A lesson that covers ${covers === 1 ? 'one' : covers} of your mistakes` : 'The lesson on this';
-    return `<a class="rv-lesson" href="learn.html?back=${to}#lesson-${n}"><small>${what}${done ? ', which you have done' : ''}</small><b>${title}</b></a>`;
+    return `<a class="rv-lesson" href="learn.html${when === null ? '' : `?back=${to}`}#lesson-${n}"><small>${what}${done ? ', which you have done' : ''}</small><b>${title}</b></a>`;
   },
   // Of these mistakes, [{ title, cost }], the lesson whose mistakes cost the most: { title, covers }
   lessonFor(list) {
@@ -56,7 +57,7 @@ const card = {
 // The browser's own way back from a lesson leads to the same move
 if (typeof document !== 'undefined') document.addEventListener('click', e => {
   const a = e.target.closest('.rv-lesson');
-  if (!a) return;
+  if (!a || !new URL(a.href).searchParams.has('back')) return;
   const [when, at] = new URL(a.href).searchParams.get('back').split('.');
   history.replaceState(null, '', `?game=${when}${at === undefined ? '' : `&at=${at}`}`);
 }, true);

@@ -36,6 +36,15 @@ const row = (what, v) => ({ what, body: JSON.stringify(v) }), sent = () => asked
   const c = get('ts-cribbage-finished').map(g => g.when);
   ok(c.length === 20 && c[0] === 101 && c[19] === 500 && new Set(c).size === 20 && !('ts-visitor' in S), 'the last twenty games, in order, and nothing unknown');
 
+  const card = (w, s, t, d) => ({ a: 'x', w, s, t, d });
+  begin({ 'ts-bg-practice': { p: card(5, 1, 10, 13), q: card(7, 0, 12, 13), z: 'damaged' } });
+  answer = m => ({ rev: 2, rows: m.rev ? [] : [row('bg-practice', { p: card(5, 0, 11, 12), q: card(7, 2, 9, 30), r: card(9, 0, 0, 0) })] });
+  await sync.join(me);
+  const d = get('ts-bg-practice');
+  ok(Object.keys(d).join() === 'r,q,p' && d.p.t === 11 && d.q.t === 12 && asked[1].put.some(p => p.what === 'bg-practice' && Object.keys(p.body).length === 3), 'positions to practice are joined, and what was tried last counts');
+  answer = () => ({ rev: 2, rows: [] }); await sync.now(); asked = []; await sync.now();
+  ok(!asked[0].put.length, 'and they are sent once');
+
   begin({ 'ts-chess-finished': Array.from({ length: 10 }, (_, i) => ({ when: i + 1, x: 'y'.repeat(50000) })) });
   await sync.join(me);
   ok(asked.length > 3 && asked.every(m => JSON.stringify(m).length < 260000) && sent().length === 10, `a lot goes in pieces: ${asked.length}`);

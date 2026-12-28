@@ -17,18 +17,7 @@ const SHINE = { brilliant: '!!', great: '!' };
 const btn = (what, label, primary, off) => `<button type="button" class="lk-btn ${primary ? 'primary' : ''}" data-do="${what}" ${off ? 'disabled' : ''}>${label}</button>`;
 const buttons = (...list) => `<div class="dl-buttons">${list.join('')}</div>`;
 
-// A move in the numbers printed on the board: one part for each checker
-// that moved, and one more where it hit something on the way
-function parts(steps, before) {
-  const runs = [], seen = new Map();
-  for (const { from, to } of steps) {
-    const on = runs.find(r => r.to === from && before[from] !== (to !== 'off' && from > to ? -1 : 1));
-    if (on) on.to = to; else runs.push({ from, to });
-  }
-  for (const { from, to } of runs) { const name = `${from % 25 ? from : 'bar'} ${to === 0 || to === 'off' ? 'off' : `to ${to}`}`; seen.set(name, (seen.get(name) || 0) + 1); }
-  return [...seen].map(([name, n]) => name + (n > 1 ? ` ×${n}` : ''));
-}
-const move = (steps, before) => parts(steps, before).join(', ');
+const { parts, move } = moments;
 
 const review = {
   games: [],
@@ -160,6 +149,7 @@ const review = {
       if (this.item !== item) return;
       const all = { ...(store.get('ts-bg-reviews') || {}), [item.when]: done };
       store.set('ts-bg-reviews', Object.fromEntries(this.games.filter(s => all[s.when]).map(s => [s.when, all[s.when]])));
+      this.toPractice();
       this.drawGraph();
       this.renderPanel();
     } catch (err) {
@@ -169,6 +159,9 @@ const review = {
       this.renderPanel();
     }
   },
+
+  // Your costly turns are kept for practice.html, also after the game itself has made room for others
+  toPractice() { store.set('ts-bg-practice', drill.add(store.get('ts-bg-practice'), moments.gather(this.games, store.get('ts-bg-reviews')))); },
 
   // ---- moving through the game ----
   show(i, move, cubing = false) {

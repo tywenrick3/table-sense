@@ -28,7 +28,7 @@ import threading
 import time
 
 GAMES = ('mahjong', 'backgammon', 'cribbage', 'hanafuda', 'go', 'chess', 'durak')
-PAGES = ('home', 'play', 'learn', 'history', 'review')
+PAGES = ('home', 'play', 'learn', 'history', 'review', 'practice')
 HERE_SECONDS = 100       # a page says it is still open once a minute
 SAVE_SECONDS = 20        # writes are gathered up, to spare the Pi's memory card
 MAX_HERE = 5000          # browsers remembered as present

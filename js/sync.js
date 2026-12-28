@@ -14,13 +14,13 @@ const sync = (() => {
   const LESSONS = { mahjong: 20, backgammon: 12, cribbage: 12, hanafuda: 10, go: 16, chess: 16, durak: 17 }; // how many each game has
   const FINISHED = ['bg-finished', 'chess-finished', 'cribbage-finished', 'durak-finished', 'go-finished', 'hanafuda-finished', 'mahjong-finished'];
   const LEARN = Object.keys(GAMES).map(g => `learn-${g}`);
-  const SOLVED = ['chess-solved'];
+  const SOLVED = ['chess-solved'], DRILLS = ['bg-practice']; // moments solved, and those to practice (drill.js)
   const SETTINGS = ['bg-prefs', 'bg-score', 'cribbage-prefs', 'hanafuda-prefs', 'go-prefs', 'chess-prefs', 'durak-prefs', 'mahjong-prefs', 'mj-coach', 'ducks-on']; // light and sound are about where you are, so each device has its own
   const BIRDS = ['birds'], RANK = ['crane', 'swallow', 'swan', 'sandpiper', 'owl', 'kingfisher', 'cormorant', 'goose']; // your best bird in each game, the best first (gamecard.js)
   const LISTS = { history: Object.keys(GAMES), ducks: ['pair', 'traveller', 'comeback', 'tea', 'night', 'crane'] }, HISTORY = Object.keys(LISTS); // the games whose history you have read (history.js), and the ducks you have found (secrets.js)
-  const YOURS = /^(mj-name|ts-name|ts-played|ts-birds|ts-history|ts-ducks|ts-ducks-new|ts-ducks-on|ts-ducks-last|ts-together|ts-learn-\w+|ts-mj-coach|ts-(?!last-)\w+-(finished|prefs|score|solved|game|reviews|opening|table-last))$/; // everything here that is about one person
+  const YOURS = /^(mj-name|ts-name|ts-played|ts-birds|ts-history|ts-ducks|ts-ducks-new|ts-ducks-on|ts-ducks-last|ts-together|ts-learn-\w+|ts-mj-coach|ts-(?!last-)\w+-(finished|prefs|score|solved|practice|game|reviews|opening|table-last))$/; // everything here that is about one person
   // ts-played holds games finished, until the account has counted them
-  const all = [...LEARN, ...SOLVED, ...BIRDS, ...HISTORY, ...SETTINGS];
+  const all = [...LEARN, ...SOLVED, ...DRILLS, ...BIRDS, ...HISTORY, ...SETTINGS];
   const KEEP = 20, ONCE = 200000; // games of each kind, and letters in one go
 
   const read = key => { try { return localStorage.getItem(key); } catch (err) { return null; } };
@@ -31,6 +31,11 @@ const sync = (() => {
   const lesson = l => ({ at: l && Number.isInteger(l.at) && l.at >= 0 ? l.at : 0, done: l && Array.isArray(l.done) ? l.done.filter(i => Number.isInteger(i) && i >= 0) : [], rest: Boolean(l && l.rest === true) });
   const birds = l => Object.fromEntries(Object.entries(l && typeof l === 'object' && !Array.isArray(l) ? l : {}).filter(([g, b]) => g in GAMES && RANK.includes(b)).sort());
   const better = (a, b) => birds({ ...a, ...Object.fromEntries(Object.entries(b).filter(([g, x]) => !a[g] || RANK.indexOf(x) < RANK.indexOf(a[g]))) });
+  // Moments to practice, always written the same way. Of the same one, what was tried last counts
+  const count = n => Number.isSafeInteger(n) && n >= 0;
+  const cards = l => Object.fromEntries(Object.entries(l && typeof l === 'object' && !Array.isArray(l) ? l : {}).filter(([, c]) => c && typeof c.a === 'string' && [c.w, c.s, c.t, c.d].every(count))
+    .sort(([a, x], [b, y]) => y.w - x.w || (a < b ? -1 : 1)).slice(0, 150).map(([k, { a, w, m, s, t, d }]) => [k, { a, w, ...(m && { m }), s, t, d }]));
+  const latest = (a, b) => cards({ ...a, ...Object.fromEntries(Object.entries(b).filter(([k, c]) => !a[k] || c.t > a[k].t || (c.t === a[k].t && c.s < a[k].s))) });
   const pages = (what, l) => LISTS[what].filter(g => Array.isArray(l) && l.includes(g));
   const state = () => { const s = parse(read('ts-sync')); return s && s.id ? s : null; };
   const mine = () => { const s = state(), { me } = people; return s && me && me.id === s.id ? s : null; }; // only while that account is signed in
@@ -56,7 +61,7 @@ const sync = (() => {
     for (const what of all) {
       const raw = read(`ts-${what}`);
       if (raw === null || mark(raw) === s.had[what]) continue;
-      add(what, SETTINGS.includes(what) ? raw : SOLVED.includes(what) ? list(what) : BIRDS.includes(what) ? birds(parse(raw)) : HISTORY.includes(what) ? pages(what, parse(raw)) : lesson(parse(raw)), { what, mark: mark(raw) });
+      add(what, SETTINGS.includes(what) ? raw : SOLVED.includes(what) ? list(what) : DRILLS.includes(what) ? cards(parse(raw)) : BIRDS.includes(what) ? birds(parse(raw)) : HISTORY.includes(what) ? pages(what, parse(raw)) : lesson(parse(raw)), { what, mark: mark(raw) });
     }
     for (const what of FINISHED) for (const g of list(what)) if (!(s.sent[what] || []).includes(g.when)) add(what, g, { what, when: g.when });
     for (const g of list('played')) add('played', g, { played: g.when });
@@ -80,6 +85,9 @@ const sync = (() => {
       } else if (SOLVED.includes(what)) {
         text = JSON.stringify([...new Set([...(Array.isArray(v) ? v : []), ...list(what)])].slice(-200));
         s.had[what] = mark(body);
+      } else if (DRILLS.includes(what)) {
+        text = JSON.stringify(latest(cards(parse(raw)), cards(v)));
+        s.had[what] = mark(JSON.stringify(cards(v)));
       } else if (BIRDS.includes(what)) {
         text = JSON.stringify(better(birds(parse(raw)), birds(v)));
         s.had[what] = mark(JSON.stringify(birds(v)));
@@ -136,7 +144,7 @@ const sync = (() => {
       last = Date.now();
       failed = false;
       // a page that only shows what is kept, and that nobody has touched yet, starts again with the new
-      if (fresh && !touched && !document.hidden && /\/(learn|review)(\.html)?$/.test(location.pathname)) location.reload();
+      if (fresh && !touched && !document.hidden && /\/(learn|review|practice)(\.html)?$/.test(location.pathname)) location.reload();
       return true;
     }, err => {
       failed = true;

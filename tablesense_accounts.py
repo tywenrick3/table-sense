@@ -70,6 +70,7 @@ PER_AREA = ((20, HOUR), (40, DAY))
 WRITES = ((30, 10 * MINUTE),)  # changes by one account
 SYNCS = ((300, 10 * MINUTE),)
 MAX_SYNC = 600000            # bytes in one request to sync
+MAX_DRILLS = 150            # moments to practice in one game
 MAX_GAME = 100000            # letters in one finished game
 MAX_KEPT = 1000000           # letters kept for one person
 GAMES_KEPT = 20              # of each game, as in the browser
@@ -100,6 +101,7 @@ LISTS = {'history': LISTED,  # the games whose history they have read
 FINISHED = {'bg-finished', 'chess-finished', 'cribbage-finished', 'durak-finished', 'go-finished', 'hanafuda-finished', 'mahjong-finished'}
 LEARN = {f'learn-{g}' for g in LISTED}
 SOLVED = {'chess-solved'}
+DRILLS = {'bg-practice'}     # moments to practice, and when each comes back (js/drill.js)
 PLAYED = {'played'}          # which game, and when it ended. Only the server uses this
 BIRDS = ('crane', 'swallow', 'swan', 'sandpiper', 'owl', 'kingfisher', 'cormorant', 'goose')  # what a review says you played like, the best first (js/gamecard.js)
 GAMES = tuple(sorted(LISTED))
@@ -189,6 +191,21 @@ def best(a, b):
     return {g: min((x[g] for x in (a, b) if g in x), key=BIRDS.index) for g in sorted({*a, *b})}
 
 
+def drills(v):
+    """The newest moments to practice, always in the same order."""
+    return dict(sorted(v.items(), key=lambda x: (-x[1]['w'], x[0]))[:MAX_DRILLS])
+
+
+def latest(a, b):
+    """Moments from two devices: of the same one, what was tried last counts."""
+    return drills({**a, **{k: c for k, c in b.items() if k not in a or (c['t'], -c['s']) > (a[k]['t'], -a[k]['s'])}})
+
+
+def drill(c):
+    return (isinstance(c, dict) and isinstance(c.get('a'), str) and len(c['a']) <= 40 and whole(c.get('w'), 2 ** 53) and whole(c.get('s'), 9) and whole(c.get('t'), 10 ** 6) and whole(c.get('d'), 10 ** 6)
+            and ('m' not in c or (isinstance(c['m'], list) and len(c['m']) == 4 and all(whole(n, 99) for n in c['m']))))
+
+
 def tidy(m):
     """One thing a browser wants kept: (what, when, value), or None if it is not what it should be."""
     if not isinstance(m, dict) or not isinstance(m.get('what'), str):
@@ -210,6 +227,10 @@ def tidy(m):
         if not isinstance(v, list) or len(v) > 200 or not all(isinstance(i, str) and len(i) <= 40 for i in v):
             return None
         most = 60000
+    elif what in DRILLS:
+        if not isinstance(v, dict) or len(v) > MAX_DRILLS or any(len(k) > 40 or not drill(c) for k, c in v.items()):
+            return None
+        v, most = drills({k: {n: c[n] for n in ('a', 'w', 'm', 's', 't', 'd') if n in c} for k, c in v.items()}), 60000
     elif what == 'birds':
         if not isinstance(v, dict) or any(g not in GAMES or b not in BIRDS for g, b in v.items()):
             return None
@@ -500,6 +521,8 @@ class Accounts:
                         new = {**v, 'done': sorted({*v['done'], *json.loads(old[0])['done']})}
                     elif old and what in SOLVED:
                         new = list(dict.fromkeys([*json.loads(old[0]), *v]))[-200:]
+                    elif old and what in DRILLS:
+                        new = latest(json.loads(old[0]), v)
                     elif old and what == 'birds':
                         new = best(json.loads(old[0]), v)
                     elif old and what in LISTS:

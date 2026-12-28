@@ -7,7 +7,7 @@
   const version = ((document.currentScript.src.match(/[?&]v=(\w+)/) || [])[1]) || '';
   const path = location.pathname.split('/').filter(Boolean), file = (path[path.length - 1] || '').replace(/\.html$/, '');
   const game = ['mahjong', 'backgammon', 'cribbage', 'hanafuda', 'go', 'chess', 'durak'].find(g => path.includes(g)) || '';
-  const page = !game ? 'home' : ['learn', 'history', 'review'].includes(file) ? file : 'play';
+  const page = !game ? 'home' : ['learn', 'history', 'review', 'practice'].includes(file) ? file : 'play';
   const read = key => { try { return localStorage.getItem(key); } catch (err) { return null; } };
   const off = () => read('ts-uncounted') === 'yes' || (navigator.webdriver && read('ts-count-tests') !== 'yes'); // as in count.js
 

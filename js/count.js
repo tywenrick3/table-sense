@@ -8,7 +8,7 @@
 const counting = (() => {
   const path = location.pathname.split('/').filter(Boolean), file = (path[path.length - 1] || '').replace(/\.html$/, '');
   const GAMES = ['mahjong', 'backgammon', 'cribbage', 'hanafuda', 'go', 'chess', 'durak'], game = GAMES.find(g => path.includes(g)) || '';
-  const page = !game ? 'home' : ['learn', 'history', 'review'].includes(file) ? file : 'play';
+  const page = !game ? 'home' : ['learn', 'history', 'review', 'practice'].includes(file) ? file : 'play';
   const read = key => { try { return localStorage.getItem(key); } catch (err) { return null; } };
   const write = (key, value) => { try { localStorage.setItem(key, value); return true; } catch (err) { return false; } };
   const off = () => read('ts-uncounted') === 'yes' || (navigator.webdriver && read('ts-count-tests') !== 'yes'); // the owner may leave themselves out, and so do our own tests
