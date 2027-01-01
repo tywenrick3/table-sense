@@ -62,6 +62,10 @@ const lessonArt = (() => {
   };
   const tile = (x, y, a, face, k = 1) => turned(x, y, a, `<g transform="scale(${k})">${box(-9.6, -12.6, 19.2, 27.6, 3, 'ink') + box(-8.5, -8, 17, 21.9, 2, 'green') + box(-8.5, -11.5, 17, 22.8, 2, 'paper') + FACE[face]()}</g>`);
   const hidden = (x, y, a, k = 1) => turned(x, y, a, `<g transform="scale(${k})">${box(-9.6, -12.6, 19.2, 27.6, 3, 'ink') + box(-8.5, -8, 17, 21.9, 2, 'paper') + box(-8.5, -11.5, 17, 22.8, 2, 'green')}</g>`);
+  // poker's counters, from above and in a pile, and a circle with a quarter of it filled
+  const counter = (x, y, c, r = 10) => `<ellipse cx="${x}" cy="${y + 3.6}" rx="${r}" ry="${r * .5}" style="fill:var(--l-ink)"/><ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r * .5}" style="fill:var(--l-ink)"/><ellipse cx="${x}" cy="${y}" rx="${r - 1.3}" ry="${r * .5 - 1.1}" style="fill:var(--l-${c})"/>`;
+  const pile = (x, y, n, c) => Array.from({ length: n }, (_, i) => `<ellipse cx="${x}" cy="${y - i * 5}" rx="9.5" ry="4.6" style="fill:var(--l-ink)"/>${box(x - 9.5, y - i * 5 - 4, 19, 4, 0, 'ink')}<ellipse cx="${x}" cy="${y - i * 5 - 4}" rx="9.5" ry="4.6" style="fill:var(--l-ink)"/><ellipse cx="${x}" cy="${y - i * 5 - 4}" rx="8.3" ry="3.6" style="fill:var(--l-${i % 2 || c !== 'ink' ? (c === 'ink' ? 'gold' : c) : 'paper'})"/>`).join('');
+  const pie = (x, y, r) => dot(x, y, r + 1.4, 'ink') + dot(x, y, r, 'paper') + p(`M${x} ${y}V${y - r}A${r} ${r} 0 0 1 ${x + r} ${y}Z`, 'sun') + line(`M${x} ${y - r}V${y + r}M${x - r} ${y}H${x + r}`, 'ink', 1.4);
   const person = (x, y, c) => p(`M${x - 8} ${y + 16}Q${x - 8} ${y + 5} ${x} ${y + 5}T${x + 8} ${y + 16}Z`, c) + dot(x, y, 4.6, c);
 
   const framed = (field, k = .9) => `<g transform="translate(${33 - 33 * k} ${24 - 24 * k}) scale(${k})">${field}</g>` + `<path d="M-1-1H67V49H-1ZM3 2.8V45.2H63V2.8Z" fill-rule="evenodd" style="fill:var(--l-wood)"/>`;
@@ -292,6 +296,37 @@ const lessonArt = (() => {
       p('M12 25Q8 10 24 9Q32 0 43 7Q60 5 58 20Q64 33 49 35Q38 43 28 36Q10 39 12 25Z', 'ink') + p('M13.5 25Q10 11.5 24.5 10.5Q32 2 42.6 8.6Q58 7 56.4 20.5Q62 31.5 48.5 33.5Q38 41 28.5 34.5Q12 37 13.5 25Z', 'paper') + dot(11, 39, 3.4, 'ink') + dot(11, 39, 2.1, 'paper') + dot(5, 45, 2.2, 'ink') + dot(5, 45, 1.1, 'paper') + card(28, 22, -7, 'J', 'd', .66) + card(43, 21, 7, 'A', 's', .66),
       // the last few cards: the sand is nearly through
       p('M8 5H34V9Q34 17 24.5 24Q34 31 34 39V43H8V39Q8 31 17.5 24Q8 17 8 9Z', 'ink') + p('M10.5 8H31.500V10Q31 16 21 23Q11 16 10.5 10ZM21 25Q31 32 31.5 38V40H10.5V38Q11 32 21 25Z', 'paper') + p('M16.5 18.8H25.5L21 22.500ZM11 40Q13 31 21 30T31 40Z', 'gold') + line('M21 23V31', 'gold', 1.4) + box(5, 2.5, 32, 5, 1.5, 'ink') + box(6.3, 3.7, 29.4, 2.6, .8, 'wood') + box(5, 40.5, 32, 5, 1.5, 'ink') + box(6.3, 41.7, 29.4, 2.6, .8, 'wood') + card(51, 25, 8, '7', 'd', .95),
+    ],
+
+    poker: () => [
+      // which hands win: three of a kind, spread out
+      card(17, 27, -16, '7', 'd', 1.05) + card(33, 24, 0, '7', 's', 1.05) + card(49, 27, 16, '7', 'h', 1.05),
+      // best five of seven: two of your own below the five in the middle
+      [8, 20.5, 33, 45.5, 58].map((x, i) => card(x, 14, 0, ['9', '4', 'K', '4', 'Q'][i], ['h', 's', 'c', 'd', 's'][i], .5)).join('') + card(25, 35, -7, '9', 'c', .72) + card(41, 35, 7, '9', 'd', .72),
+      // when you both have a pair: the two side cards
+      card(20, 26, -7, 'K', 'd', 1.2) + card(47, 29, 9, 'J', 'h', .95) + line('M41 8L46.5 4L52 8', 'sun', 2.6),
+      // one hand, all cards showing: the flop, the turn and the river
+      [7.5, 18.5, 29.5].map((x, i) => card(x, 24, 0, ['Q', '7', '2'][i], ['s', 'h', 'h'][i], .6)).join('') + card(43.5, 24, 0, '8', 's', .6) + back(57.5, 24, 0, .6),
+      // what you can do: a stack, and one counter on its way in
+      pile(19, 38, 5, 'ink') + counter(47, 32, 'paper', 11) + sweep('M27 11Q40 4 47 18', 47, 20, 82, 'sun', 2.8),
+      // who goes first: the dealer's mark
+      back(12, 25, -10, .95) + back(23, 25, 6, .95) + dot(47, 24, 13.5, 'ink') + dot(47, 24, 12, 'paper') + write(47, 30.5, 18, 'D'),
+      // which two cards to play
+      card(24, 25, -9, 'A', 's', 1.2) + card(44, 25, 9, 'K', 's', 1.2),
+      // your first full hand
+      climb(card(16, 38, -12, 'A', 'd', .5) + card(28, 40, 10, 'J', 'd', .5)),
+      // cards that help you: hearts still to come
+      card(15, 26, -8, 'A', 'h', .95) + [0, 1, 2].flatMap(r => [0, 1, 2].map(c => `<g transform="translate(${36 + c * 11.5} ${11 + r * 13}) scale(.78)">${p(...SUIT.h)}</g>`)).join(''),
+      // how often must you win: one part in four
+      pie(33, 24, 18),
+      // why you bet: the pile grows
+      pile(13, 40, 2, 'paper') + pile(33, 40, 4, 'ink') + pile(53, 40, 6, 'gold'),
+      // bluffing: a queen that says it is an ace
+      card(24, 27, -8, 'Q', 'c', 1.15) + p('M36 5H59Q62 5 62 8V19Q62 22 59 22H49L42 28.5L43 22H39Q36 22 36 19Z', 'ink') + p('M38 6.5H58.5Q60.5 6.5 60.5 8.5V18.5Q60.5 20.5 58.5 20.5H48L44.5 23.8L45 20.5H39.5Q37.5 20.5 37.5 18.5V8.5Q37.5 6.5 38 6.5Z', 'paper') + write(49, 18.5, 14, 'A'),
+      // what could they have: the chart of hands, darkest in one corner
+      box(11, 2, 44, 44, 2, 'ink') + Array.from({ length: 36 }, (_, i) => { const c = i % 6, r = Math.floor(i / 6); return box(12.6 + c * 6.9, 3.6 + r * 6.9, 6.2, 6.2, .6, c === r || c + r < 4 ? c + r < 6 ? 'sun' : 'gold' : c + r < 6 ? 'gold' : 'paper'); }).join(''),
+      // good choice, bad luck: aces under a passing cloud
+      card(23, 31, -8, 'A', 's', .92) + card(39, 31, 8, 'A', 'h', .92) + p('M30 15Q27 6 36 6Q40-1 48 4Q57 2 57 10Q61 17 53 17H35Q31 17 30 15Z', 'ink') + p('M31.6 14Q29.5 7.5 36.8 7.5Q41 1 47.5 5.6Q55.5 4 55.5 10.7Q58.5 15.5 53 15.5H35Q32 15.5 31.6 14Z', 'paper') + line('M38 20.5L36.5 24M45 20.5L43.5 24M52 20.5L50.5 24', 'mid', 2),
     ],
   };
   const made = {}; // each game's pictures are made once, when its list is first shown

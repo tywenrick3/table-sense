@@ -10,15 +10,15 @@
 // apart: true when the games of another account were put aside under "aside:" }
 
 const sync = (() => {
-  const GAMES = { mahjong: 'mahjong', backgammon: 'bg', cribbage: 'cribbage', hanafuda: 'hanafuda', go: 'go', chess: 'chess', durak: 'durak' };
-  const LESSONS = { mahjong: 20, backgammon: 12, cribbage: 12, hanafuda: 10, go: 16, chess: 16, durak: 17 }; // how many each game has
-  const FINISHED = ['bg-finished', 'chess-finished', 'cribbage-finished', 'durak-finished', 'go-finished', 'hanafuda-finished', 'mahjong-finished'];
+  const GAMES = { mahjong: 'mahjong', backgammon: 'bg', cribbage: 'cribbage', hanafuda: 'hanafuda', go: 'go', chess: 'chess', durak: 'durak', poker: 'poker' };
+  const LESSONS = { mahjong: 20, backgammon: 12, cribbage: 12, hanafuda: 10, go: 16, chess: 16, durak: 17, poker: 14 }; // how many each game has
+  const FINISHED = ['bg-finished', 'chess-finished', 'cribbage-finished', 'durak-finished', 'go-finished', 'hanafuda-finished', 'mahjong-finished', 'poker-finished'];
   const LEARN = Object.keys(GAMES).map(g => `learn-${g}`);
   const SOLVED = ['chess-solved'], DRILLS = ['bg-practice']; // moments solved, and those to practice (drill.js)
-  const SETTINGS = ['bg-prefs', 'bg-score', 'cribbage-prefs', 'hanafuda-prefs', 'go-prefs', 'chess-prefs', 'durak-prefs', 'mahjong-prefs', 'mj-coach', 'ducks-on']; // light and sound are about where you are, so each device has its own
+  const SETTINGS = ['bg-prefs', 'bg-score', 'cribbage-prefs', 'hanafuda-prefs', 'go-prefs', 'chess-prefs', 'durak-prefs', 'mahjong-prefs', 'poker-prefs', 'mj-coach', 'ducks-on']; // light and sound are about where you are, so each device has its own
   const BIRDS = ['birds'], RANK = ['crane', 'swallow', 'swan', 'sandpiper', 'owl', 'kingfisher', 'cormorant', 'goose']; // your best bird in each game, the best first (gamecard.js)
-  const LISTS = { history: Object.keys(GAMES), ducks: ['pair', 'traveller', 'comeback', 'tea', 'night', 'crane'] }, HISTORY = Object.keys(LISTS); // the games whose history you have read (history.js), and the ducks you have found (secrets.js)
-  const YOURS = /^(mj-name|ts-name|ts-played|ts-birds|ts-history|ts-ducks|ts-ducks-new|ts-ducks-on|ts-ducks-last|ts-together|ts-learn-\w+|ts-mj-coach|ts-(?!last-)\w+-(finished|prefs|score|solved|practice|game|reviews|opening|table-last))$/; // everything here that is about one person
+  const LISTS = { history: Object.keys(GAMES), ducks: ['history', 'pair', 'traveller', 'comeback', 'tea', 'night', 'crane'] }, HISTORY = Object.keys(LISTS); // the games whose history you have read (history.js), and the ducks you have found (secrets.js)
+  const YOURS = /^(mj-name|ts-name|ts-played|ts-birds|ts-history|ts-ducks|ts-ducks-new|ts-ducks-on|ts-ducks-last|ts-together|ts-learn-\w+|ts-mj-coach|ts-(?!last-)\w+-(finished|prefs|score|solved|practice|game|reviews|guesses|accuracy|opening|table-last))$/; // everything here that is about one person
   // ts-played holds games finished, until the account has counted them
   const all = [...LEARN, ...SOLVED, ...DRILLS, ...BIRDS, ...HISTORY, ...SETTINGS];
   const KEEP = 20, ONCE = 200000; // games of each kind, and letters in one go

@@ -43,7 +43,7 @@ assert(faces.order([F('d', { last: day(1) }), F('a'), F('c', { last: day(9) }), 
 assert(faces.order(Array.from({ length: 40 }, (_, i) => F(`f${i}`))).length === 12, 'a dozen at most');
 assert(faces.doing({ here: true, page: 'play', game: 'go' }) === 'Playing Go' && faces.doing({ here: true, page: 'learn', game: 'chess' }) === 'Learning chess' && faces.doing({ here: true, page: '', game: '' }) === 'Here now', 'what they are doing');
 assert(faces.doing({ last: day(1) }) === 'Yesterday' && faces.doing({ last: day(0) }) === 'Today' && faces.doing({}) === 'Away', 'when they were here');
-assert(faces.usual({ together: [{ game: 'poker' }, { game: 'chess', won: 1 }] }) === 'chess' && faces.usual({}) === undefined, 'the game played most together');
+assert(faces.usual({ together: [{ game: 'tennis' }, { game: 'chess', won: 1 }] }) === 'chess' && faces.usual({}) === undefined, 'the game played most together');
 
 // the words
 const words = fs.readFileSync(`${__dirname}/../server.py`, 'utf8').match(/^WORDS = '''\n([^']*)'''/m)[1].trim().split(/\s+/);
@@ -52,7 +52,7 @@ words.forEach((a, i) => words.slice(i + 1).forEach(b => assert([...a].filter((c,
 
 // every game has the card, and none still shows the bare link while it waits
 const src = f => fs.readFileSync(`${__dirname}/../${f}`, 'utf8');
-for (const g of ['mahjong', 'backgammon', 'cribbage', 'hanafuda', 'go', 'chess', 'durak']) assert(/js\/net\.js"><\/script>\s*<script src="\.\.\/js\/bring\.js"/.test(src(`${g}/index.html`)), `${g} loads bring.js after net.js`);
+for (const g of ['mahjong', 'backgammon', 'cribbage', 'hanafuda', 'go', 'chess', 'durak', 'poker']) assert(/js\/net\.js"><\/script>\s*<script src="\.\.\/js\/bring\.js"/.test(src(`${g}/index.html`)), `${g} loads bring.js after net.js`);
 for (const f of ['js/shell.js', 'js/lobby.js', 'backgammon/js/friends.js']) {
   const s = src(f);
   assert(/bring\.ways\(\)/.test(s) && /bring\.buttons\(/.test(s) && /bring\.fill\(\)/.test(s) && /bring\.over\(\)/.test(s), `${f} uses the whole card`);

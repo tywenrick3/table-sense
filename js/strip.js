@@ -29,7 +29,7 @@ const strip = (() => {
   let now = { away: true }, told = false, open = false, knocked = false, read = '', slid = 0, left = 0;
 
   const question = () => coach.querySelector('[data-do="ask"], [data-do="askCube"], [data-coach="hint"]');
-  const further = b => /^(Show me|Narrow it down)$/.test(b.textContent.trim()); // the next step of a hint you have had
+  const further = b => /^(Show me|Narrow it down|Answer)$/.test(b.textContent.trim()); // the next step of a hint you have had
 
   // A word about your last move waits on the button until you have read it. Praise does not
   // wait once there is something to ask, and nothing waits while a discard is offered to you

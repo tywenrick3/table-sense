@@ -19,7 +19,8 @@ function reading() {
   ticks();
   addEventListener('pageshow', ticks);
   addEventListener('storage', ticks); // read in another tab
-  if (found() || ducks.read().includes(game)) return;
+  found();
+  if (ducks.read().includes(game)) return;
   let seen = new Set(), seconds = 0;
   try { seen = new Set(JSON.parse(sessionStorage.getItem(key)) || []); } catch (err) { /* off */ } // if you leave and come back
   const look = new IntersectionObserver(l => {
@@ -47,6 +48,7 @@ function ticks() {
 // Shown once, on whichever history page is open when you have them all, also when the last came from another device
 function found() {
   if (!ducks.found()) return false;
+  secrets.scholar();
   try { if (localStorage.getItem('ts-scholar') === 'met') return true; localStorage.setItem('ts-scholar', 'met'); } catch (err) { return true; }
   secrets.show('history'); // nothing on the site has mentioned it
   return true;

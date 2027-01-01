@@ -3,7 +3,7 @@
 (() => {
   const main = document.getElementById('main');
   const clean = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-  const GAMES = { mahjong: 'Mahjong', backgammon: 'Backgammon', cribbage: 'Cribbage', hanafuda: 'Hanafuda', go: 'Go', chess: 'Chess', durak: 'Durak' };
+  const GAMES = { mahjong: 'Mahjong', backgammon: 'Backgammon', cribbage: 'Cribbage', hanafuda: 'Hanafuda', go: 'Go', chess: 'Chess', durak: 'Durak', poker: 'Poker' };
   const page = { step: 'wait', email: '', me: null, editing: false, wrong: '' };
   const OFFLINE = 'The site could not be reached. Check your connection and try again.';
 
@@ -68,7 +68,7 @@
   const day = d => { const then = new Date(`${d}T12:00`), n = Math.round((new Date().setHours(12, 0, 0, 0) - then) / 864e5); return n < 1 ? 'today' : n === 1 ? 'yesterday' : `on ${then.toLocaleDateString('en', { day: 'numeric', month: 'long' })}`; };
   const doing = f => (f.here ? (GAMES[f.game] ? `${f.page === 'learn' ? 'Learning' : 'Playing'} ${GAMES[f.game].toLowerCase().replace(/^go$/, 'Go')}` : 'On the site now') : f.last ? `Last here ${day(f.last)}` : `@${f.username}`);
   const most = l => (l || []).filter(g => GAMES[g.game]).map(g => GAMES[g.game]).join(', ');
-  const tally = f => (f.together || []).filter(g => GAMES[g.game]).map(g => `${GAMES[g.game]}: ${[g.won && `you won ${g.won}`, g.lost && `${f.name} won ${g.lost}`, g.neither && `${g.neither} ${g.game === 'mahjong' || g.game === 'durak' ? 'with neither ahead' : 'drawn'}`].filter(Boolean).join(', ')}`);
+  const tally = f => (f.together || []).filter(g => GAMES[g.game]).map(g => `${GAMES[g.game]}: ${[g.won && `you won ${g.won}`, g.lost && `${f.name} won ${g.lost}`, g.neither && `${g.neither} ${['mahjong', 'durak', 'poker'].includes(g.game) ? 'with neither ahead' : 'drawn'}`].filter(Boolean).join(', ')}`);
   const invite = f => (f.here ? `<button type="button" class="lk-btn" data-do="play" data-who="${clean(f.username)}" aria-label="Invite ${clean(f.name)}">Invite</button>` : '');
   const person = (f, line, more = '') => `<li><span class="${f.here ? 'here' : ''}">${pictures.draw(f.picture)}</span><button type="button" class="name" data-do="open" data-who="${clean(f.username)}"><strong>${clean(f.name)}</strong><span>${clean(line)}</span></button>${more}</li>`;
   const answers = f => `<span class="yo-buttons"><button type="button" class="lk-btn primary" data-do="yes" data-who="${clean(f.username)}">Yes</button><button type="button" class="lk-btn" data-do="no" data-who="${clean(f.username)}">No</button></span>`;
@@ -245,7 +245,7 @@
     open: (_, who) => { const { me } = page, f = me.friends.find(g => g.username === who); return f ? show(f, 'friend') : show(me.asks.find(g => g.username === who), 'asks'); },
     // Open a table of the game chosen, and invite them from there
     play: async (_, who) => {
-      const f = page.me.friends.find(g => g.username === who), game = f && await card(f, ['Which game would you like to play?'], Object.entries(GAMES), 'yo-which');
+      const f = page.me.friends.find(g => g.username === who), game = f && await card(f, ['Which game would you like to play?'], Object.entries(GAMES).filter(([g]) => g !== 'poker'), 'yo-which');
       if (!game) return;
       try { sessionStorage.setItem('ts-pressed', JSON.stringify({ meet: f.username })); } catch (err) { /* they press Play a friend there */ }
       location.href = `${people.root}${game}/`;

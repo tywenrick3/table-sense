@@ -26,13 +26,16 @@ const sfx = (() => {
     cardturn: { game: 'cards', name: 'Turn over a card', options: one('Paper, then the table', 'over', 3) },
     cardtake: { game: 'cards', name: 'Take cards', options: one('Card on a table, twice', 'two', 3) },
     peg: { game: 'cards', name: 'Move a peg', options: one('Wooden tap', 'wood', 4) },
+    counters: { game: 'poker', name: 'Put in counters', options: one('Wooden counters', 'put', 4) },
+    gather: { game: 'poker', name: 'Gather the pot', options: one('A pile drawn together', 'pull', 3) },
+    check: { game: 'poker', name: 'Check', options: one('Knuckles on the table', 'knock', 3) },
     duck: { game: 'friends', name: 'Reactions', options: { hello: { name: 'Hello', clips: 2 }, ouch: { name: 'Ouch', clips: 2 }, oops: { name: 'Oops', clips: 2 }, think: { name: 'Thinking', clips: 2 }, game: { name: 'Good game', clips: 1 }, wow: { name: 'Wow', clips: 2 }, haha: { name: 'Laughing', clips: 2 } } },
     win: { name: 'You win', options: one('Wooden bars', 'bars', 1) },
     lose: { name: 'You lose', options: one('Wooden bars', 'bars', 1) },
   };
   const SUGGESTED = Object.fromEntries(Object.entries(ACTIONS).map(([a, { options }]) => [a, Object.keys(options)[0]]));
   // What each page borrows from other games, and with which sounds
-  const BORROWS = { cards: { turn: 'bars' }, go: { lift: 'go', place: 'go', hit: 'go', turn: 'bars' }, chess: { lift: 'chess', place: 'chess', hit: 'capture', turn: 'bars' } };
+  const BORROWS = { cards: { turn: 'bars' }, go: { lift: 'go', place: 'go', hit: 'go', turn: 'bars' }, poker: { cardshuffle: 'hand', card: 'table', cardlift: 'paper', cardturn: 'over', turn: 'bars' }, chess: { lift: 'chess', place: 'chess', hit: 'capture', turn: 'bars' } };
   const fileFor = (action, option, i) => `${action}-${ACTIONS[action].options[option].file || option}-${i + 1}.flac`;
 
   // ---- choices ----

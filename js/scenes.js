@@ -223,6 +223,66 @@ const scenes = (() => {
         ${l('M104 176H146M174 176H222M112 176V188M140 176V188M182 176V188M214 176V188', 'snow', 4)}${p('M112 150H212L218 157H106Z', 'snow')}${p('M107 154.500H217L218 157H106Z', 'shade')}${l('M126 158L120 182M198 158L204 182', 'snow', 4)}
         ${[[136, -14], [143, -2], [150, 10]].map(([x, r]) => `<rect x="${x - 5}" y="134" width="10" height="15" rx="1" stroke-width="1" transform="rotate(${r} ${x} 150)" style="fill:var(--p2);stroke:var(--near)"/>`).join('')}${l('M172 152H182M174 154.500H185M190 151.500H199', 'near', 1.8)}${[[88, 168, .3, 20, 'rust'], [100, 192, .36, -30, 'gold'], [236, 170, .32, 40, 'gold'], [164, 190, .36, 10, 'rust'], [226, 194, .34, -20, 'rust'], [16, 160, .3, 0, 'gold'], [252, 158, .28, 60, 'rust']].map(a => maple(...a)).join('')}`;
     },
+    // ---- poker ----
+    // a board for poque: a hollow for each of the five top cards, and one in the middle for the bets
+    poch: () => {
+      const counter = (x, y, c) => `${dot(x, y + 1.6, 5.2, 'near')}<circle cx="${n1(x)}" cy="${n1(y)}" r="5.2" stroke-width="1" style="fill:var(--${c});stroke:var(--near)"/>${dot(x, y, 2, c === 'snow' ? 'rust' : 'snow')}`;
+      const hollow = (x, y, r, c = 'near') => `${dot(x, y, r + 3.5, 'pale')}${dot(x, y, r, 'rust')}<path d="M${n1(x - r)} ${y}A${r} ${r} 0 0 1 ${n1(x + r)} ${y}A${r} ${n1(r * .78)} 0 0 0 ${n1(x - r)} ${y}Z" style="fill:var(--${c})"/>`;
+      const name = (x, y, t, turn) => `<g transform="translate(${n1(x)} ${n1(y)}) rotate(${turn})"><rect x="-10" y="-9" width="20" height="18" rx="2" stroke-width="1.2" style="fill:var(--snow);stroke:var(--near)"/><text y="5.500" text-anchor="middle" style="fill:var(--near);font:700 15px var(--head)">${t}</text></g>`;
+      const R = 58, piles = [[[-5, 2, 'iris'], [5, -3, 'snow'], [3, 6, 'rust']], [[0, 0, 'snow']], [[-4, -2, 'rust'], [5, 3, 'snow']], [[-3, 4, 'iris'], [5, -2, 'iris']], [[1, 1, 'snow'], [-6, -5, 'iris'], [-4, 7, 'rust'], [7, -4, 'snow']]];
+      return `${room()}${box(0, 0, 320, 200, 'straw')}${l('M0 34H320M0 84H320M0 134H320M0 184H320', 'rust', 1.2)}${l('M70 0V34M236 34V84M44 84V134M278 134V184M110 184V200', 'rust', 1.2)}
+        <ellipse cx="164" cy="107" rx="95" ry="92" style="fill:var(--near)"/>${dot(160, 100, 92, 'gold')}${dot(160, 100, 87, 'pale')}<circle cx="160" cy="100" r="83" fill="none" stroke-width="1.6" style="stroke:var(--rust)"/>
+        ${many(5, i => { const a = (i * 72 - 90) * Math.PI / 180, x = n1(160 + Math.cos(a) * R), y = n1(100 + Math.sin(a) * R); return hollow(x, y, 16); })}${hollow(160, 100, 22)}
+        ${piles.map((c, i) => { const a = (i * 72 - 90) * Math.PI / 180; return c.map(([x, y, k]) => counter(160 + Math.cos(a) * R + x, 100 + Math.sin(a) * R + y, k)).join(''); }).join('')}
+        ${[[-9, -4, 'rust'], [2, -10, 'snow'], [10, 0, 'iris'], [-3, 2, 'snow'], [5, 9, 'rust'], [-9, 9, 'iris']].map(([x, y, c]) => counter(160 + x, 100 + y, c)).join('')}
+        ${['A', 'K', 'Q', 'J', '10'].map((t, i) => { const a = (i * 72 - 54) * Math.PI / 180; return name(160 + Math.cos(a) * 69, 100 + Math.sin(a) * 69, t, 0); }).join('')}
+        ${[[42, 54, 'snow'], [30, 66, 'iris'], [46, 72, 'rust'], [284, 128, 'rust'], [272, 142, 'snow'], [290, 148, 'iris'], [276, 44, 'snow']].map(a => counter(...a)).join('')}`;
+    },
+    // the cabin of a steamboat in the fog: the others have run to the door, and one man goes on shuffling
+    cabin: () => {
+      const pane = (x, w) => `<svg x="${x}" y="30" width="${w}" height="66" viewBox="0 0 ${w} 66">${box(0, 0, w, 66, 'p2')}${p(`M0 40Q${w * .4} 30 ${w} 38V66H0Z`, 'p1')}${p(`M0 52Q${w * .5} 46 ${w} 50V66H0Z`, 'water')}</svg>${l(`M${x} 30H${x + w}V96H${x}ZM${x + w / 2} 30V96`, 'snow', 4)}`;
+      const chair = (x, y, k, turn = 0) => at(x, y, `${k} ${Math.abs(k)}`, `${l('M-9 0V-52M9 0V-26M-9-26H10', 'gold', 4)}${p('M-13-54H-5V-30H-13Z', 'gold')}`, turn);
+      const back = (x, y, h, c, hat) => `${p(`M${x - 11} ${y}V${y - h + 20}Q${x - 11} ${y - h + 9} ${x} ${y - h + 9}T${x + 11} ${y - h + 20}V${y}Z`, c)}${dot(x, y - h + 3, 6.5, 'gold')}${hat ? p(`M${x - 10} ${y - h}H${x + 10}V${y - h - 2.500}H${x + 6}V${y - h - 13}H${x - 6}V${y - h - 2.500}H${x - 10}Z`, 'near') : p(`M${x - 7} ${y - h + 4}Q${x - 7} ${y - h - 6} ${x} ${y - h - 5}T${x + 7} ${y - h + 4}Z`, 'rust')}`;
+      return `${box(0, 0, 320, 200, 'pale')}${box(0, 0, 320, 14, 'straw')}${box(0, 14, 320, 3, 'rust')}${box(0, 112, 320, 50, 'straw')}${l(`${many(14, i => `M${12 + i * 24} 118V158`)}M0 112H320`, 'rust', 1.6)}${box(0, 160, 320, 40, 'rust')}${l('M0 172H320M0 186H320', 'near', 1)}
+        ${pane(20, 54)}${pane(92, 54)}${box(232, 26, 72, 136, 'snow')}${box(238, 32, 60, 130, 'p2')}${p('M238 104Q262 96 298 102V162H238Z', 'p1')}
+        ${back(249, 162, 82, 'near', 1)}${back(288, 162, 76, 'far', 0)}${back(268, 164, 90, 'iris', 1)}
+        ${l('M188 14V34', 'near', 2)}${p('M178 46L181 36H195L198 46Z', 'near')}<path d="M179 46H197L194 62H182Z" style="fill:var(--lamp)"/>${box(180, 62, 16, 3, 'near')}
+        ${chair(52, 184, 1)}${chair(214, 190, -1, 62)}
+        ${p('M94 150V112Q95 98 110 95H138Q153 98 154 112V150Z', 'near')}${p('M116 95H132L124 122Z', 'snow')}${p('M120 98L124 101L128 98V104L124 101L120 104Z', 'rust')}
+        ${p('M113 72H135V84Q134 95 124 97T113 84Z', 'gold')}${p('M128 72H135V84Q134 95 124 97Q131 88 128 72Z', 'rust')}${p('M111 84Q110 72 112 68H136Q138 72 137 84L133 76H115Z', 'near')}${p('M104 70H144V66H136L134 44H114L112 66H104Z', 'near')}${box(112.5, 60, 23, 4, 'iris')}
+        ${`<circle cx="118.500" cy="80" r="4.400" stroke-width="1.5" style="fill:var(--fresh);stroke:var(--near)"/><circle cx="129.500" cy="80" r="4.400" stroke-width="1.5" style="fill:var(--fresh);stroke:var(--near)"/>`}${l('M123 79.500H125M120.5 89.500Q124 91 128 89', 'near', 1.5)}
+        ${l('M108 102Q112 128 124 127T141 102', 'sun', 2.2)}${p('M124 107L127.5 110.500L124 114L120.5 110.500Z', 'sun')}
+        ${p('M40 150H206L214 158H32Z', 'snow')}${p('M32 158H214V162H32Z', 'shade')}${l('M52 163L46 194M194 163L200 194', 'snow', 5)}
+        ${l('M98 116Q84 138 108 144M150 116Q164 138 140 144', 'near', 11)}${l('M108 145H113M140 145H135', 'gold', 7)}
+        ${[[117, -14], [124, 0], [131, 14]].map(([x, r]) => `<rect x="${x - 6.5}" y="128" width="13" height="19" rx="1.500" stroke-width="1.2" transform="rotate(${r} ${x} 148)" style="fill:var(--iris);stroke:var(--snow)"/>`).join('')}
+        ${[[62, 152, 3], [74, 155, 2], [176, 153, 4], [188, 155, 2]].map(([x, y, n]) => many(n, i => `<ellipse cx="${x}" cy="${y - i * 2.6}" rx="5.500" ry="2" stroke-width=".8" style="fill:var(--sun);stroke:var(--near)"/>`)).join('')}${[[48, 155, -12], [160, 155, 8], [82, 148.500, 20]].map(([x, y, r]) => `<rect x="${x - 7}" y="${y - 2}" width="14" height="4" stroke-width=".8" transform="rotate(${r} ${x} ${y})" style="fill:var(--iris);stroke:var(--snow)"/>`).join('')}`;
+    },
+    // a small town among the cotton fields, with a light on in the back room
+    robstown: () => {
+      const blades = many(8, i => `<path d="M-2.200-5L-3.600-19H3.600L2.200-5Z" transform="rotate(${i * 45})" style="fill:var(--snow)"/>`);
+      const cotton = (x, y, k) => at(x, y, k, `${l('M0 0V-14M0-5L-6-11M0-7L6-13', 'rust', 1.4)}${[[0, -16], [-7, -12], [7, -14]].map(([a, b]) => dot(a, b, 3.6, 'snow')).join('')}${p('M-3-3Q-10-4-11 1Q-5 3-3-3ZM3-4Q9-6 11-1Q6 2 3-4Z', 'fresh')}`);
+      return `${sky()}${dot(66, 96, 19, 'sun')}${cloud(232, 40, .5)}${cloud(120, 30, .36, .5)}${p('M0 128Q90 120 180 125T320 122V160H0Z', 'far')}${p('M0 134H320V200H0Z', 'straw')}${p(many(7, i => `M${-30 + i * 30} 200L${86 + i * 7} 134H${89 + i * 7}L${-14 + i * 30} 200Z`), 'fresh')}
+        ${p('M180 200L196 134H206L292 200Z', 'pale')}${l('M214 200L202 140M264 200L204 140', 'straw', 2)}
+        ${l('M36 146L46 72L56 146M39 124H53M42 102H50M39 124L50 102M53 124L42 102', 'near', 2.4)}${p('M46 69L70 64V74Z', 'near')}${at(46, 69, 1.06, `<circle r="20" fill="none" stroke-width="1.5" style="stroke:var(--near)"/>${blades}${dot(0, 0, 4, 'near')}`, 11)}
+        ${box(150, 104, 42, 36, 'rust')}${p('M146 106L171 90L196 106Z', 'near')}${box(158, 114, 8, 10, 'near')}${box(176, 114, 8, 10, 'near')}
+        ${box(214, 86, 88, 62, 'snow')}${p('M210 70H306V92H210Z', 'snow')}${box(210, 70, 96, 4, 'near')}${box(284, 92, 18, 56, 'shade')}${p('M204 104H300L306 113H198Z', 'rust')}${l('M202 113V150M234 113V150M270 113V150M300 113V150', 'near', 3)}
+        ${box(218, 120, 12, 28, 'near')}${box(240, 119, 24, 17, 'near')}<rect class="lk-lamp" x="242" y="121" width="9" height="13" style="fill:var(--sun)"/><rect class="lk-lamp" x="253" y="121" width="9" height="13" style="fill:var(--sun)"/>${box(276, 120, 18, 28, 'near')}<path class="lk-lamp" d="M280 122H290V148H280Z" style="fill:var(--sun)"/>${p('M198 148H308V153H198Z', 'rust')}
+        ${l('M112 142V84M104 90H120M138 138V98M132 102H144', 'rust', 2.4)}${l('M104 90Q54 84 0 62M120 90Q128 100 132 102M104 90Q112 98 132 102', 'near', 1)}
+        ${[[14, 198, 1.5], [46, 196, 1.3], [80, 199, 1.5], [112, 194, 1.2], [26, 176, .95], [60, 174, .9], [92, 172, .85], [122, 173, .8], [144, 197, 1.3]].map(a => cotton(...a)).join('')}${p('M272 200Q278 180 290 182T318 200Z', 'near')}${p('M286 184Q280 168 288 166T294 184ZM298 186Q300 166 308 170T304 190Z', 'fresh')}${dot(288, 165, 2.4, 'bloom')}${dot(309, 169, 2.4, 'bloom')}`;
+    },
+    // a table cut through: two cards face down on a window, the camera below, and what it sends to the screen
+    glass: () => {
+      const spade = c => p('M0-7Q7-1 6.300 2.800Q4 6.300 1 3.800L2.400 7.700H-2.400L-1 3.800Q-4 6.300-6.300 2.800Q-7-1 0-7Z', c), heart = p('M0 7Q-7.700 1.400-6.600-2.800Q-4.200-7 0-3.200Q4.200-7 6.600-2.800Q7.700 1.400 0 7Z', 'rust');
+      const face = (x, y, t, pip, c, r) => `<g transform="translate(${x} ${y}) rotate(${r})"><rect x="-17" y="-24" width="34" height="48" rx="3" style="fill:var(--snow)"/><text x="-8" y="-8" text-anchor="middle" style="fill:var(--${c});font:700 15px var(--head)">${t}</text>${at(2, 7, 1.25, pip)}</g>`;
+      return `${room()}${p('M118 176L64 78H172Z', 'far')}${p('M118 176L84 78H152Z', 'p1')}
+        ${p('M0 72H64V88H0ZM172 72H320V88H172Z', 'rust')}${p('M0 66H64V72H0ZM172 66H320V72H172Z', 'fresh')}${box(0, 88, 64, 4, 'straw')}${box(172, 88, 148, 4, 'straw')}${box(64, 72, 108, 6, 'p2')}${l('M72 75H90M98 75H104', 'snow', 1.6)}${box(60, 66, 4, 26, 'pale')}${box(172, 66, 4, 26, 'pale')}
+        ${p('M78 67L82 62H122L126 67ZM108 71.500L113 66.500H154L158 71.500Z', 'iris')}${l('M78 68H126M108 72H158', 'snow', 1.8)}
+        ${l('M0 4Q30 20 64 46', 'iris', 26)}${p('M58 38Q72 40 90 52Q104 56 110 62Q104 66 92 63Q70 62 52 54Z', 'gold')}${l('M88 53Q96 56 103 62M80 56Q88 60 94 63', 'rust', 1.4)}${l('M50 38L60 56', 'snow', 4)}
+        ${[[18, 3], [32, 4], [46, 2]].map(([x, n]) => many(n, i => `<rect x="${x - 6}" y="${62 - i * 4}" width="12" height="3.600" rx="1.200" style="fill:var(--${i % 2 ? 'snow' : 'sun'})"/>`)).join('')}
+        ${box(98, 168, 40, 26, 'shade')}${box(98, 168, 40, 5, 'snow')}${p('M104 168L108 156H128L132 168Z', 'snow')}<ellipse cx="118" cy="156" rx="10" ry="3.500" style="fill:var(--iris)"/>${dot(131, 181, 2.6, 'rust')}${box(88, 194, 60, 6, 'straw')}${l('M138 186Q168 194 184 172T196 158', 'shade', 2.4)}
+        ${box(192, 108, 118, 78, 'straw')}${box(198, 113, 106, 66, 'far')}${box(198, 163, 106, 16, 'iris')}${l('M206 171H232M240 171H254', 'snow', 3)}${l('M224 186L218 198M278 186L284 198', 'straw', 5)}
+        ${face(234, 138, 'A', spade('near'), 'near', -5)}${face(270, 138, 'A', heart, 'rust', 5)}`;
+    },
   };
   // each is of one place at one time, whatever the season is now
   const draw = name => { const { snowy, sides } = lake; Object.assign(lake, { snowy: false, sides: true }); try { return `<svg class="lk-scene" viewBox="0 0 320 200" aria-hidden="true">${ALL[name]()}</svg>`; } finally { Object.assign(lake, { snowy, sides }); } };

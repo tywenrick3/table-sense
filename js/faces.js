@@ -3,7 +3,7 @@
 // invites.js). Join a friend is for anybody who was told the word of a table (bring.js).
 
 const faces = (() => {
-  const GAMES = { mahjong: 'Mahjong', backgammon: 'Backgammon', cribbage: 'Cribbage', hanafuda: 'Hanafuda', go: 'Go', chess: 'Chess', durak: 'Durak' };
+  const GAMES = { mahjong: 'Mahjong', backgammon: 'Backgammon', cribbage: 'Cribbage', hanafuda: 'Hanafuda', go: 'Go', chess: 'Chess', durak: 'Durak', poker: 'Poker' };
   const inText = g => (['go', 'durak'].includes(g) ? GAMES[g] : g);
   const clean = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
   const MOST = 12, EVERY = 20000, KEY = 'ts-faces'; // KEY: this browser showed friends last time, so leave room for them
@@ -56,7 +56,7 @@ const faces = (() => {
     return d;
   }
   function choose(f) {
-    const first = usual(f), rest = Object.keys(GAMES).filter(g => g !== first);
+    const first = usual(f), rest = Object.keys(GAMES).filter(g => g !== first && g !== 'poker'); // poker has no table for friends yet
     const d = dialog('fc-ask', `Play with ${f.name}`, `<div class="fc-top">${pictures.draw(f.picture)}<div><h2>Play with ${clean(f.name)}</h2><p>${doing(f)}</p></div></div>
       ${f.here ? '' : `<p>${clean(f.name)} is not here now. They see your invitation if they come by in the next ten minutes, and you can send them the link as well.</p>`}
       <form method="dialog">${first ? `<button class="lk-btn primary wide" value="${first}">Play ${inText(first)}</button>` : ''}

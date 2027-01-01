@@ -112,7 +112,7 @@ const room = me => (me.went || '').split('room=')[1];
   assert(!/<img>/.test(b.l.card().title + b.l.score()), 'a name is only words');
 
   // ---- every game takes part ----
-  for (const g of ['mahjong', 'backgammon', 'cribbage', 'hanafuda', 'go', 'chess', 'durak']) {
+  for (const g of ['mahjong', 'backgammon', 'cribbage', 'hanafuda', 'go', 'chess', 'durak', 'poker']) {
     const page = read(`${g}/index.html`), i = f => page.indexOf(`js/${f}"`);
     assert(i('lasting.js') > i('net.js') && i('net.js') > 0 && i('lasting.js') < Math.max(i('shell.js'), i('lobby.js'), i('friends.js')), `${g} loads it in time`);
   }

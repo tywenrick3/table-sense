@@ -100,12 +100,12 @@ for (const season of lake.SEASONS) {
   const page = { ...box, setTimeout() {}, clearTimeout() {}, IntersectionObserver: class { observe() {} }, document: { documentElement: root, getElementById: el, querySelectorAll: () => [] } };
   vm.createContext(page); vm.runInContext(`${["lake", "seasons"].map(f => fs.readFileSync(`js/${f}.js`, 'utf8')).join(';')}; lake.picker = () => {}; ${fs.readFileSync('js/home.js', 'utf8')}`, page);
   const html = drawn[season] = parts.games.innerHTML;
-  assert((html.match(/<article/g) || []).length === 7 && !/NaN|undefined|\[object/.test(html), `${season}: seven whole panels`);
+  assert((html.match(/<article/g) || []).length === 8 && !/NaN|undefined|\[object/.test(html), `${season}: eight whole panels`);
   const ids = [...html.matchAll(/ id="([^"]+)"/g)].map(m => m[1]);
   assert(new Set(ids).size === ids.length, `${season}: no name used twice`);
   // the strips above the tables
   const strips = vm.runInContext('seasons.places.map(x => lake.scene(x))', page).join('');
-  assert((strips.match(/<svg class="lk-scene"/g) || []).length === 7 && !/NaN|undefined|\[object/.test(strips), `${season}: seven whole strips`);
+  assert((strips.match(/<svg class="lk-scene"/g) || []).length === 8 && !/NaN|undefined|\[object/.test(strips), `${season}: eight whole strips`);
   assert(['lake', 'harbour', 'pier', 'hill', 'isles', 'birch', 'keep'].every(x => vm.runInContext(`!!seasons.places.includes('${x}')`, page)), `${season}: one for every game`);
   assert(['lk-lamp', 'lk-smoke', 'lk-petal', 'lk-beam', 'lk-tall', 'lk-birds'].every(c => strips.includes(c)), `${season}: what stirs and what lights up is still there`);
   const names = [...strips.matchAll(/ id="([^"]+)"/g)].map(m => m[1]);

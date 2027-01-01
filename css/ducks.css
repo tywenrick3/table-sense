@@ -87,6 +87,10 @@
 .rx-durak .dk-wing { transform-origin: 90% 95%; animation: dk-shaker .6s .5s 4 ease-in-out; }
 .rx-durak .dk-bell { transform-origin: 100% 100%; animation: dk-jingle .3s .4s 8 ease-in-out; } .rx-durak .dk-bell.two { transform-origin: 0 100%; } .rx-durak .dk-bell.three { transform-origin: 50% 100%; }
 @keyframes dk-jingle { 50% { transform: rotate(11deg); } }
+.rx-poker .dk-specs { animation: dk-peer 3.4s both; }
+.rx-poker .dk-cards { transform-origin: 50% 100%; animation: dk-peek 3.4s both ease-in-out; }
+@keyframes dk-peer { 0%, 34% { transform: none; } 42%, 66% { transform: translate(2.2px, 3.6px); } 72%, 100% { transform: none; } } /* a look over the top of them, and nothing else moves */
+@keyframes dk-peek { 0%, 36% { transform: none; } 44%, 62% { transform: rotate(13deg); } 72%, 100% { transform: none; } }
 @media (prefers-reduced-motion: reduce) { .rx-big *, .rx-big .dk g[class] { animation: none !important; } }
 /* on a page without a table it stays, and does its thing once more when you press it */
 .rx-big.still { position: relative; } .rx-big.still .dk { animation-name: dk-rise; } .rx-big.still .dk-rings { animation: none; }

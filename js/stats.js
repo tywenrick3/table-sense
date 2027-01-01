@@ -4,7 +4,7 @@
 (() => {
   const main = document.getElementById('main'), key = location.hash.slice(1), auth = key ? { Authorization: `Bearer ${encodeURIComponent(key)}` } : {};
   const signedIn = Boolean(people.me);
-  const NAMES = { mahjong: 'Mahjong', backgammon: 'Backgammon', cribbage: 'Cribbage', hanafuda: 'Hanafuda', go: 'Go', chess: 'Chess', durak: 'Durak' };
+  const NAMES = { mahjong: 'Mahjong', backgammon: 'Backgammon', cribbage: 'Cribbage', hanafuda: 'Hanafuda', go: 'Go', chess: 'Chess', durak: 'Durak', poker: 'Poker' };
   const many = (n, one, more = `${one}s`) => `${n.toLocaleString()} ${n === 1 ? one : more}`;
   const list = l => l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} and ${l[l.length - 1]}`;
   const date = (d, o = { day: 'numeric', month: 'long' }) => (d instanceof Date ? d : new Date(`${d}T12:00`)).toLocaleDateString(undefined, o);

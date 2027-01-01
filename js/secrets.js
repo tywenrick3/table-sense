@@ -23,10 +23,10 @@ const secrets = (() => {
     night: ['Night', 'You finished a game after midnight', 'the night duck', 'You finished a game after midnight. Send this duck when you play with a friend.'],
     crane: ['Crane', 'You played like a crane', 'the crane duck', 'A review said you played like a crane, the best of the birds. Send this duck when you play with a friend.'],
   };
-  const NAMES = Object.keys(ALL), KEPT = NAMES.slice(1), FINISHED = ['mahjong', 'bg', 'cribbage', 'hanafuda', 'go', 'chess', 'durak'], ENOUGH = 5, MOST = 60;
+  const NAMES = Object.keys(ALL), KEPT = NAMES.slice(1), FINISHED = ['mahjong', 'bg', 'cribbage', 'hanafuda', 'go', 'chess', 'durak', 'poker'], ENOUGH = 5, MOST = 60;
   const parse = key => { try { return JSON.parse(localStorage.getItem(key)); } catch (err) { return null; } };
   const write = (key, v) => { try { localStorage.setItem(key, JSON.stringify(v)); return true; } catch (err) { return false; } };
-  const names = key => { const l = parse(key); return Array.isArray(l) ? KEPT.filter(n => l.includes(n)) : []; };
+  const names = key => { const l = parse(key); return Array.isArray(l) ? NAMES.filter(n => l.includes(n)) : []; };
   const has = name => (name === 'history' ? ducks.found() : names('ts-ducks').includes(name));
   const number = name => { for (let i = ducks.SECRET; i < ducks.count; i++) if (ducks.sound(i) === name) return i; return -1; };
 
@@ -34,6 +34,8 @@ const secrets = (() => {
     if (!KEPT.includes(name) || has(name)) return;
     if (write('ts-ducks', [...names('ts-ducks'), name])) write('ts-ducks-new', [...names('ts-ducks-new'), name]);
   }
+  // The scholar has a card of its own way (history.js), and is then kept like the rest
+  function scholar() { const l = names('ts-ducks'); if (!l.includes('history') && ducks.found()) write('ts-ducks', ['history', ...l]); }
   // What the games kept here already show
   function look() {
     const games = FINISHED.map(g => { const l = parse(`ts-${g}-finished`); return Array.isArray(l) ? l.filter(x => x && Number.isSafeInteger(x.when)) : []; });
@@ -96,10 +98,11 @@ const secrets = (() => {
     });
   }
   function close() { if (!up) return; up.remove(); up = null; soon(500); }
+  scholar();
   if (typeof document !== 'undefined') {
     if (table) document.addEventListener('click', e => { if (up && !up.contains(e.target)) { up.remove(); up = null; } });
     else { look(); soon(900); }
   }
-  return { NAMES, KEPT, has, number, tile: name => ALL[name].slice(0, 2), earn, look, bird, finished, together, pals, ask, show };
+  return { NAMES, KEPT, has, scholar, number, tile: name => ALL[name].slice(0, 2), earn, look, bird, finished, together, pals, ask, show };
 })();
 if (typeof module !== 'undefined') module.exports = secrets;

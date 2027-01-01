@@ -95,6 +95,6 @@ const row = (what, v) => ({ what, body: JSON.stringify(v) }), sent = () => asked
   ok(held.go.lessons === 2 && held.go.of === 16 && held.durak.at === 3 && !held.durak.lessons && !held.cribbage && !held.backgammon, 'and lessons done or on the way, but nothing you have only looked at');
   ok(sync.holds({ chess: 4 }).find(g => g.game === 'chess').finished === 20, 'games kept from before they were counted count too');
   const many = f => (require('fs').readFileSync(`${__dirname}/../${f}/js/lessons.js`, 'utf8').match(/^ *\{ title:.*steps: \[/gm) || []).length;
-  ok(['mahjong', 'backgammon', 'cribbage', 'hanafuda', 'go', 'chess', 'durak'].every(f => { S = {}; put({ [`ts-learn-${f}`]: { at: 1, done: [0], rest: false } }); return sync.holds()[0].of === many(f); }), 'the number of lessons in each game is right');
+  ok(['mahjong', 'backgammon', 'cribbage', 'hanafuda', 'go', 'chess', 'durak', 'poker'].every(f => { S = {}; put({ [`ts-learn-${f}`]: { at: 1, done: [0], rest: false } }); return sync.holds()[0].of === many(f); }), 'the number of lessons in each game is right');
   console.log(bad ? `${bad} FAILED` : 'ALL TESTS PASSED');
 })();

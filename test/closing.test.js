@@ -3,7 +3,7 @@
 const fs = require('fs'), vm = require('vm');
 let failures = 0;
 const assert = (ok, what) => { if (ok) console.log('ok  ', what); else { failures++; console.log('FAIL', what); } };
-const read = f => fs.readFileSync(f, 'utf8'), css = read('css/lake.css'), GAMES = ['mahjong', 'backgammon', 'cribbage', 'hanafuda', 'go', 'chess', 'durak'];
+const read = f => fs.readFileSync(f, 'utf8'), css = read('css/lake.css'), GAMES = ['mahjong', 'backgammon', 'cribbage', 'hanafuda', 'go', 'chess', 'poker', 'durak'];
 const whole = html => !/NaN|undefined|null|\[object|--\d/.test(html) && [...html.matchAll(/var\(--(\w[\w-]*)\)/g)].every(m => css.includes(`--${m[1]}:`));
 const all = {};
 for (const season of ['winter', 'spring', 'summer', 'autumn']) {
@@ -15,11 +15,11 @@ for (const season of ['winter', 'spring', 'summer', 'autumn']) {
   assert(run('closing.games').join() === GAMES.join(), `${season}: a place for every game`);
   const drawn = GAMES.flatMap(g => ['win', 'lose', 'draw'].map(h => run(`closing.draw('${g}', '${h}')`)));
   assert(drawn.every(whole), `${season}: whole pictures, in colours every light has`);
-  assert(new Set(drawn).size === 21 && GAMES.every(g => run(`closing.draw('${g}', 'win') === closing.draw('${g}', 'win')`)), `${season}: all different, and the same each time it is asked for`);
+  assert(new Set(drawn).size === 24 && GAMES.every(g => run(`closing.draw('${g}', 'win') === closing.draw('${g}', 'win')`)), `${season}: all different, and the same each time it is asked for`);
   const ids = drawn.concat(run('seasons.places.map(x => lake.scene(x))')).join('').match(/ id="[^"]+"/g);
   assert(new Set(ids).size === ids.length, `${season}: no name used twice`);
   const low = run('seasons.places.map(x => lake.scene(x))');
-  assert(low.length === 7 && low.every(x => /lk-low/.test(x) && whole(x)), `${season}: every strip has its low version`);
+  assert(low.length === 8 && low.every(x => /lk-low/.test(x) && whole(x)), `${season}: every strip has its low version`);
   all[season] = drawn.join('');
 }
 assert(new Set(Object.values(all)).size === 4, 'four different seasons');

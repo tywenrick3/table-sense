@@ -76,7 +76,7 @@ await Promise.all([
     assert(s === 200 && /^[A-Z]{5}$/.test(word), `the host gets a word (${word})`);
     assert((await say('GGGGG', key('a'), { game: 'go' }))[1].word === word, 'and the same one again');
     assert((await say('GGGGG', key('b'), { game: 'go' }))[0] === 409 && (await say('GGGGG', key('z'), { game: 'go' }))[0] === 409 && (await say('GGGGH', key('a'), { game: 'go' }))[0] === 409, 'nobody else does');
-    for (const bad of ['', '[]', 'null', '{"game": "poker"}', '{"game": ["go"]}', '{}']) assert((await say('GGGGG', key('a'), bad))[0] === 400, `not a request for a word: ${bad}`);
+    for (const bad of ['', '[]', 'null', '{"game": "tennis"}', '{"game": ["go"]}', '{}']) assert((await say('GGGGG', key('a'), bad))[0] === 400, `not a request for a word: ${bad}`);
     const [t, at] = await look(word.toLowerCase());
     assert(t === 200 && at.room === 'GGGGG' && at.game === 'go', 'the word leads to the table and its game');
     await say('GGGGG', key('b'), { over: true });

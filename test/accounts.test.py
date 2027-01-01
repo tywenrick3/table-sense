@@ -72,6 +72,10 @@ with tempfile.TemporaryDirectory() as d:
     H = lambda v: a.sync(me, 0, [{'what': 'history', 'body': v}]); H(['go', 'chess']); ok(got(H(['mahjong', 'go']))['history', None] == ['mahjong', 'go', 'chess'], 'histories read add up')
     H(['tennis']); H('go'); H([['go']]); H([5]); ok(got(a.sync(me, 0, []))['history', None] == ['mahjong', 'go', 'chess'], 'and nothing else gets in')
     D = lambda v: a.sync(me, 0, [{'what': 'ducks', 'body': v}]); D(['night']); D(['go']); D('crane'); ok(got(D(['crane', 'pair']))['ducks', None] == ['pair', 'night', 'crane'], 'ducks found add up, and nothing else gets in')
+    # poker came after seven histories were enough for the scholar duck
+    n = a.sync(me, 0, [])['rev']; a.scholars(); ok(a.sync(me, 0, [])['rev'] == n, 'not for a few histories')
+    H(list(T.LISTED[:7])); n = a.sync(me, 0, [])['rev']; a.scholars(); r = a.sync(me, n, []); ok(got(r) == {('ducks', None): ['history', 'pair', 'night', 'crane']} and r['rev'] == n + 1, 'whoever had read all seven keeps it, and every device hears')
+    a.scholars(); ok(a.sync(me, 0, [])['rev'] == n + 1 and a.db.execute('PRAGMA user_version').fetchone()[0] == 1, 'once')
     ok(a.sync(me, 10 ** 9, [G(1)]) == {'again': True}, 'a browser that knows more than this copy starts again')
     before = a.sync(me, 0, [])
     junk = [None, 5, {}, {'what': 7}, {'what': ['chess-finished']}, S('x', 'ts-me'), S('x', 'light'), S(5), S('x' * 3000), S(None), G('5'), G(True), G(-1), G(0), G(1.5), G(2 ** 60), {'what': 'go-finished', 'body': []}, G(99, big='x' * 120000), G(98, z=float('nan')),

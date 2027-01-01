@@ -9,7 +9,7 @@
 //   actions(view)       [[label, function, primary]]
 //   told(event, view)   { say, sound, pace } for one thing that happened, or null
 //   from(card, event)   selector of the place a new card comes from
-//   hint(view, level)   { title, text, cards, more } when the coach is asked
+//   hint(view, level)   { title, text, cards, more, next } when the coach is asked. more gives HTML to put below, and next what to call the button that asks again
 //   judge(view, action) { title, text, symbol } after a move, or null
 //   intro(view)         what the coach says before being asked
 //   news(view)          { title, text } worth knowing even with the coach off (optional)
@@ -433,8 +433,8 @@ const shell = {
   coachPanel(v, mine) {
     const steps = this.game.hints ? this.game.hints(v) : 2;
     const a = this.advice || this.game.intro(v, this), can = mine && !this.thinking && (this.game.asks ? this.game.asks(v) : this.game.hint(v, 1));
-    return `<h2>${a.symbol ? `<span class="verdict">${a.symbol}</span>` : ''}${a.title}</h2>${[].concat(a.text).map(t => `<p>${t}</p>`).join('')}
-      ${can && this.asked < steps ? `<div class="dl-buttons"><button type="button" class="lk-btn" data-do="ask">${!this.asked ? 'Give me a hint' : this.asked === steps - 1 ? 'Show me' : 'Another hint'}</button></div>` : ''}`;
+    return `<h2>${a.symbol ? `<span class="verdict">${a.symbol}</span>` : ''}${a.title}</h2>${[].concat(a.text).map(t => `<p>${t}</p>`).join('')}${a.more ? a.more() : ''}
+      ${can && this.asked < steps ? `<div class="dl-buttons"><button type="button" class="lk-btn" data-do="ask">${!this.asked ? 'Give me a hint' : a.next ? a.next : this.asked === steps - 1 ? 'Show me' : 'Another hint'}</button></div>` : ''}`;
   },
   async ask() {
     const v = this.shown, { acts } = this;

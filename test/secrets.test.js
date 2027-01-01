@@ -7,19 +7,19 @@ const people = { me: null, ask: async () => ({ friends }) }, sfx = require('../j
 const load = () => new Function('people', `${read('js/ducks.js')}\n${read('js/secrets.js')}\n${read('js/flock.js')}\nreturn { ducks, secrets, flock };`)(people);
 let { ducks, secrets, flock } = load();
 const set = (k, v) => { S[k] = JSON.stringify(v); }, fresh = () => { S = {}; ({ ducks, secrets, flock } = load()); }, noon = new Date(2026, 11, 26, 12).getTime(), late = new Date(2026, 11, 26, 0, 30).getTime();
-const GAMES = ['mahjong', 'bg', 'cribbage', 'hanafuda', 'go', 'chess', 'durak'], css = read('css/ducks.css');
+const GAMES = ['mahjong', 'bg', 'cribbage', 'hanafuda', 'go', 'chess', 'durak', 'poker'], css = read('css/ducks.css');
 const mine = () => secrets.NAMES.filter(secrets.has).join();
 
-assert(ducks.count === 21 && secrets.NAMES.map(secrets.number).join() === '14,15,16,17,18,19,20', 'seven of them, with the numbers that are sent');
+assert(ducks.count === 22 && secrets.NAMES.map(secrets.number).join() === '15,16,17,18,19,20,21', 'seven of them, with the numbers that are sent');
 for (const n of secrets.NAMES) {
   assert(css.includes(`.rx-${n} `) && secrets.tile(n).length === 2, `${n} moves and has a name`);
   assert(ducks.heard(secrets.number(n)).every(([what, { option }]) => sfx.ACTIONS[what] && (!option || sfx.ACTIONS[what].options[option])), `${n}: sounds that there are`);
 }
 assert(mine() === '', 'nobody has one at first');
 for (const g of GAMES.slice(1)) set(`ts-${g}-finished`, [{ when: noon }]);
-secrets.look(); assert(mine() === '', 'six games are not all of them');
+secrets.look(); assert(mine() === '', 'seven games are not all of them');
 set('ts-mahjong-finished', [{ when: noon }]); secrets.look(); secrets.look();
-assert(mine() === 'traveller' && S['ts-ducks'] === '["traveller"]' && S['ts-ducks-new'] === '["traveller"]', 'all seven, once');
+assert(mine() === 'traveller' && S['ts-ducks'] === '["traveller"]' && S['ts-ducks-new'] === '["traveller"]', 'all eight, once');
 fresh(); set('ts-go-finished', [{ when: new Date(2026, 11, 26, 5).getTime() }, { when: new Date(2026, 11, 25, 23, 59).getTime() }]); secrets.look(); assert(mine() === '', 'five in the morning and before midnight are not night');
 set('ts-go-finished', [{ when: late }]); secrets.look(); assert(mine() === 'night', 'after midnight');
 fresh(); set('ts-birds', { go: 'swallow', chess: 'owl' }); secrets.look(); assert(mine() === '', 'other birds do not count');
@@ -31,6 +31,11 @@ play('swan', 90); assert(mine() === 'comeback,crane' && gamecard.best().go === '
 delete global.secrets;
 for (const bad of ['{', 'null', '7', '["dragon"]', '{"length":7}']) { fresh(); for (const k of ['ts-ducks', 'ts-ducks-new', 'ts-birds', 'ts-together', 'ts-go-finished']) S[k] = bad; secrets.look(); assert(mine() === '' && !secrets.pals('a'), `damaged: ${bad}`); secrets.together('a'); }
 secrets.earn('dragon'); secrets.earn('history'); assert(mine() === '', 'only what there is');
+
+// the scholar duck is kept with the rest, and no card comes from here. It is not lost when another is found
+fresh(); set('ts-history', Object.keys(ducks.LESSONS).slice(0, 7)); S['ts-scholar'] = 'met'; secrets.scholar(); secrets.scholar(); secrets.earn('night');
+assert(S['ts-ducks'] === '["history","night"]' && S['ts-ducks-new'] === '["night"]', 'whoever had it before poker keeps it'); delete S['ts-scholar']; delete S['ts-history']; assert(mine() === 'history,night', 'for good');
+fresh(); set('ts-history', Object.keys(ducks.LESSONS).slice(0, 7)); secrets.scholar(); assert(mine() === '' && !S['ts-ducks'], 'a new reader needs all eight');
 
 // ---- the two of you ----
 fresh(); for (let i = 0; i < 4; i++) secrets.together('ana'); secrets.together('ben');
@@ -60,7 +65,7 @@ set('ts-ducks-last', ['night', 'pair']); assert(row() === 'hello,haha,wow,ouch,o
 set('ts-ducks-on', ['crane', 'tea', 'hello', 'pair', 'dragon']); assert(row() === 'hello,pair,tea,crane' && row(false) === 'hello,tea,crane', 'what you picked, and nothing else');
 set('ts-ducks-on', ['hello', 'haha', 'wow', 'ouch', 'oops', 'think', 'own', 'tea']); assert(row() === usual, 'never more than seven');
 for (const bad of ['{', '[]', '7', '["dragon"]', '[null]']) { S['ts-ducks-on'] = bad; S['ts-ducks-last'] = bad; assert(row().split(',').length === 7, `damaged: ${bad}`); }
-assert(['hello', 'own', 'chess', 'crane'].map(n => flock.number(n, 9)).join() === '0,9,12,20', 'their numbers');
+assert(['hello', 'own', 'chess', 'crane'].map(n => flock.number(n, 9)).join() === '0,9,12,21', 'their numbers');
 const learn = g => set(`ts-learn-${g}`, { at: 0, done: Array.from({ length: ducks.LESSONS[g] }, (_, i) => i) });
 fresh(); set('ts-ducks-on', ['hello', 'chess']); assert(row() === 'hello', 'a duck you have not earned stays away'); learn('chess'); assert(row() === 'hello,chess' && flock.more(), 'and then it goes to every table');
 set('ts-ducks-on', ['own', 'chess', 'wow']); assert(flock.at(true, 'chess').join() === 'wow,own' && flock.at(true, 'go').join() === 'wow,own,chess', 'at its own table it is there once');
@@ -68,7 +73,7 @@ S['ts-ducks-on'] = 'null'; assert(row() === usual, 'the usual ones do not change
 assert(read('js/sync.js').includes("'ducks-on']") && read('tablesense_accounts.py').includes("'ducks-on'}"), 'what you picked follows your account');
 
 // ---- the same list everywhere, and no word of them ----
-const list = secrets.KEPT.map(n => `'${n}'`).join(', ');
+const list = secrets.NAMES.map(n => `'${n}'`).join(', ');
 assert(read('js/sync.js').includes(`ducks: [${list}]`) && read('tablesense_accounts.py').includes(`'ducks': (${list})`), 'the same list in all three places');
 const pages = ['index.html', 'you/index.html', 'privacy/index.html', ...Object.keys(ducks.LESSONS).flatMap(g => ['index', 'learn', 'history', 'review'].map(p => `${g}/${p}.html`))];
 for (const f of pages) {

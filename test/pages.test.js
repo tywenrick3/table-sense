@@ -3,7 +3,7 @@ const fs = require('fs'), path = require('path'), vm = require('vm');
 const root = path.join(__dirname, '..'), read = f => fs.readFileSync(path.join(root, f), 'utf8');
 let failed = 0;
 const assert = (ok, what) => { if (!ok) { failed++; console.log('FAIL: ' + what); } };
-const SITE = 'https://tablesense.twenrick.com/', GAMES = ['mahjong', 'backgammon', 'cribbage', 'hanafuda', 'go', 'chess', 'durak'];
+const SITE = 'https://tablesense.twenrick.com/', GAMES = ['mahjong', 'backgammon', 'cribbage', 'hanafuda', 'go', 'chess', 'durak', 'poker'];
 const pages = ['index.html', ...GAMES.flatMap(g => ['index.html', 'learn.html', 'history.html'].map(f => `${g}/${f}`))], seen = new Set();
 
 for (const f of pages) {

@@ -95,17 +95,17 @@ USERNAME_RE = re.compile(r'^[A-Za-z0-9]{3,20}$')
 
 # What follows people from one device to another: what the browser keeps under the same
 # names after "ts-". The browser's side is js/sync.js
-LISTED = ('mahjong', 'backgammon', 'cribbage', 'hanafuda', 'go', 'chess', 'durak')  # in the order of the site
+LISTED = ('mahjong', 'backgammon', 'cribbage', 'hanafuda', 'go', 'chess', 'durak', 'poker')  # in the order of the site
 LISTS = {'history': LISTED,  # the games whose history they have read
-         'ducks': ('pair', 'traveller', 'comeback', 'tea', 'night', 'crane')}  # the ducks they have found (js/secrets.js has the same list)
-FINISHED = {'bg-finished', 'chess-finished', 'cribbage-finished', 'durak-finished', 'go-finished', 'hanafuda-finished', 'mahjong-finished'}
+         'ducks': ('history', 'pair', 'traveller', 'comeback', 'tea', 'night', 'crane')}  # the ducks they have found (js/secrets.js has the same list)
+FINISHED = {'bg-finished', 'chess-finished', 'cribbage-finished', 'durak-finished', 'go-finished', 'hanafuda-finished', 'mahjong-finished', 'poker-finished'}
 LEARN = {f'learn-{g}' for g in LISTED}
 SOLVED = {'chess-solved'}
 DRILLS = {'bg-practice'}     # moments to practice, and when each comes back (js/drill.js)
 PLAYED = {'played'}          # which game, and when it ended. Only the server uses this
 BIRDS = ('crane', 'swallow', 'swan', 'sandpiper', 'owl', 'kingfisher', 'cormorant', 'goose')  # what a review says you played like, the best first (js/gamecard.js)
 GAMES = tuple(sorted(LISTED))
-SETTINGS = {'bg-prefs', 'bg-score', 'cribbage-prefs', 'hanafuda-prefs', 'go-prefs', 'chess-prefs', 'durak-prefs', 'mahjong-prefs', 'mj-coach', 'ducks-on'}
+SETTINGS = {'bg-prefs', 'bg-score', 'cribbage-prefs', 'hanafuda-prefs', 'go-prefs', 'chess-prefs', 'durak-prefs', 'mahjong-prefs', 'poker-prefs', 'mj-coach', 'ducks-on'}
 
 TABLES = '''
 CREATE TABLE IF NOT EXISTS people (id INTEGER PRIMARY KEY AUTOINCREMENT, mail TEXT UNIQUE NOT NULL, username TEXT NOT NULL, handle TEXT UNIQUE NOT NULL,
@@ -300,6 +300,8 @@ class Accounts:
         if not any(r[1] == 'birds' for r in self.db.execute('PRAGMA table_info(social)')):  # added later
             with self.db:
                 self.db.execute('ALTER TABLE social ADD COLUMN birds INTEGER NOT NULL DEFAULT 1')
+        if self.db.execute('PRAGMA user_version').fetchone()[0] < 1:
+            self.scholars()
         path = os.path.join(folder, 'accounts.key')
         if not os.path.exists(path):
             if self.count():
@@ -310,6 +312,21 @@ class Accounts:
             self.key = f.read().strip().encode()
         if len(self.key) < 32:
             raise OSError('accounts.key is damaged')
+
+    def scholars(self):
+        """Once, when poker came: whoever had read the history of all seven games keeps the scholar duck."""
+        with self.db:
+            for person, body in self.db.execute("SELECT person, body FROM kept WHERE what = 'history'").fetchall():
+                if not set(LISTED[:7]) <= set(json.loads(body)):
+                    continue
+                old = self.db.execute("SELECT body FROM kept WHERE person = ? AND what = 'ducks' AND at = 0", (person,)).fetchone()
+                have = json.loads(old[0]) if old else []
+                if 'history' in have:
+                    continue
+                rev = (self.db.execute('SELECT rev FROM revs WHERE person = ?', (person,)).fetchone() or (0,))[0] + 1
+                self.db.execute("INSERT INTO kept VALUES (?, 'ducks', 0, ?, ?) ON CONFLICT DO UPDATE SET body = excluded.body, rev = excluded.rev", (person, pack(['history', *have]), rev))
+                self.db.execute('INSERT INTO revs VALUES (?, ?) ON CONFLICT DO UPDATE SET rev = excluded.rev', (person, rev))
+            self.db.execute('PRAGMA user_version = 1')
 
     def close(self):
         with self.lock:

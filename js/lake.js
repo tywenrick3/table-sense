@@ -263,6 +263,22 @@ const lake = {
       <path d="M-5-46H5V-58L0-63L-5-58Z" style="fill:var(--snow)"/>${[-20, 0, 20].map(a => `<path d="M${a - 7}-5V-19L${a}-25L${a + 7}-19V-5Z" style="fill:var(--snow)"/><rect ${a ? 'class="lk-lamp"' : ''} x="${a - 4}" y="-18" width="8" height="10.500" style="fill:var(--${a ? 'near' : 'lamp'})"/><path d="M${a}-18V-7.500" style="stroke:var(--near)" stroke-width="1.4"/>`).join('')}</g>`.replace(/\.500/g, '.5'),
   },
 
+  // Poker: a river steamboat with its paddle wheel behind. It sits on the water at (x, y), 225 wide and 128 tall
+  steamer: (x, y, k) => {
+    const box = (a, b, w, h, c, more = '') => `<rect x="${a}" y="${b}" width="${w}" height="${h}" style="fill:var(--${c})"${more}/>`;
+    const row = (n, a, gap, b, h) => Array.from({ length: n }, (_, i) => `<rect class="lk-lamp" x="${(a + i * gap).toFixed(1)}" y="${b}" width="6.5" height="${h}" style="fill:var(--near)"/>`).join('');
+    const posts = (from, to, n, b, h) => `<path d="${Array.from({ length: n }, (_, i) => `M${(from + (to - from) * i / (n - 1)).toFixed(1)} ${b}V${b + h}`).join('')}" style="stroke:var(--near)" stroke-width="1.6"/>`;
+    const puff = (a, i) => `<g transform="translate(${a} -132)"><circle class="lk-smoke" r="7" style="fill:var(--snow);animation-delay:${i * .4}s"/></g>`;
+    return `<g transform="translate(${x} ${y}) scale(${k})">${[48, 66, 48, 66].map(puff).join('')}
+      <path d="M44-122H52V-70H44ZM62-122H70V-70H62ZM40-129L44-119H52L56-129ZM58-129L62-119H70L74-129ZM52-106H62V-103H52Z" style="fill:var(--near)"/>
+      ${box(8, -84, 30, 22, 'snow')}${lake.side('M30-84H38V-62H30Z')}${row(3, 11.5, 9, -79, 9)}<path d="M3-85H43L39-91H7Z" style="fill:var(--near)"/>
+      ${box(-62, -62, 146, 22, 'snow')}${lake.side('M-62-62H84V-58H-62Z')}${row(11, -55, 12.6, -55, 11)}${posts(-69, 91, 11, -62, 21)}${box(-74, -67, 170, 6, 'near')}
+      ${box(-66, -38, 156, 24, 'snow')}${lake.side('M-66-38H90V-33H-66Z')}${row(11, -57, 13, -30, 12)}${posts(-73, 95, 11, -38, 23)}${box(-78, -42, 178, 5.5, 'near')}
+      <path d="M-78-15H114Q109-1 97 3H-74Z" style="fill:var(--near)"/><path d="M-74-9.500H110" style="stroke:var(--rust)" stroke-width="2.6"/>
+      <path d="M-114 3V-25A26 26 0 0 1-62-25V3Z" style="fill:var(--near)"/><g transform="translate(-88 -22)"><g class="lk-wheel" fill="none" style="stroke:var(--snow)" stroke-width="2.4"><circle r="19.500"/><circle r="11" stroke-width="1.6"/><path d="M-19 0H19M0-19V19M-13.400-13.400L13.400 13.400M13.400-13.400L-13.400 13.400"/></g></g>
+      ${lake.snow('M2-88Q8-96 16-93T32-94T44-88L41-85H5ZM-75-65Q-70-71-56-69T-22-70T2-68V-65ZM44-65V-69Q60-72 76-69T97-65ZM-112-36Q-106-53-88-53T-64-36Q-76-47-88-47T-112-36ZM96-14Q104-18 114-15L112-11H96Z')}${lake.lantern(108, -23)}</g>`.replace(/(\.\d)00/g, '$1');
+  },
+
   // Only seen when the scenery stirs: three birds that start from (x, y)
   birds: (x, y) => `<g transform="translate(${x} ${y})"><path class="lk-birds" d="M-9-3Q-4-6 0 0Q4-6 9-3M13 5Q17 2 20 7Q23 2 27 5M-26 8Q-22 5-19 10Q-16 5-12 8" fill="none" style="stroke:var(--near)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></g>`,
 };
@@ -280,13 +296,13 @@ lake.apply();
 setInterval(() => lake.apply(), 60000);
 
 // The start screen opens at the game you were at last
-try { const at = location.pathname.match(/\/(mahjong|backgammon|cribbage|hanafuda|go|chess|durak)\//); if (at) localStorage.setItem('ts-last-game', at[1]); } catch (err) { /* off */ }
+try { const at = location.pathname.match(/\/(mahjong|backgammon|cribbage|hanafuda|go|chess|durak|poker)\//); if (at) localStorage.setItem('ts-last-game', at[1]); } catch (err) { /* off */ }
 
 // ---- the panel you press on the start screen opens out into that game's table, and folds
 // back when you return. Only between those pages, and only where the browser can carry a
 // picture from one page to the next: anywhere else the page simply opens ----
 if ('onpagereveal' in globalThis) (() => {
-  const SCENE = { mahjong: 'harbour', backgammon: 'lake', cribbage: 'pier', hanafuda: 'hill', go: 'isles', chess: 'keep', durak: 'birch' };
+  const SCENE = { mahjong: 'harbour', backgammon: 'lake', cribbage: 'pier', hanafuda: 'hill', go: 'isles', chess: 'keep', durak: 'birch', poker: 'steam' };
   const root = new URL('../', document.currentScript.src).href;
   // '' for the start screen, the game's name for its Play and Learn pages, null for anything else
   const where = url => {

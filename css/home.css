@@ -17,8 +17,8 @@ body { background: var(--page); color: var(--text); font: 400 1rem/1.5 var(--bod
 }
 .hm-screen { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 8px; padding: 0 24px 24px; }
 .hm-panel { position: relative; isolation: isolate; display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; background: var(--water); color: var(--on-water); }
-/* four above three. The picture keeps its shape and the words follow it */
-.hm-panel { grid-column: span 3; padding-top: 127%; } .hm-panel:nth-child(n + 5) { grid-column: span 4; }
+/* four above four. The picture keeps its shape and the words follow it */
+.hm-panel { grid-column: span 3; padding-top: 127%; }
 .hm-panel svg { position: absolute; z-index: -1; inset: 0 0 auto; margin-top: -20%; width: 100%; height: auto; aspect-ratio: 320 / 620; overflow: visible; }
 .hm-panel svg * { transition: fill .6s, stop-color .6s, stroke .6s; }
 .hm-words { padding: 0 20px 22px; }
@@ -104,6 +104,14 @@ body { background: var(--page); color: var(--text); font: 400 1rem/1.5 var(--bod
 .hm-play .hm-smoke-3 { animation-delay: 1s; }
 @keyframes hm-smoke { 0% { opacity: 0; transform: scale(.7); } 15% { opacity: .9; } 50% { transform: translate(7px, -34px) scale(1.15); } 100% { opacity: 0; transform: translate(2px, -78px) scale(1.9); } }
 
+/* Poker: the counters go in one after another, and the boat's wheel turns under its smoke */
+.hm-panel .hm-bet { opacity: 0; transform: translate(44px, 30px); transition: transform .42s cubic-bezier(.3, 0, .2, 1), opacity .2s; }
+.hm-live .hm-bet { opacity: 1; transform: none; transition-delay: .1s; }
+.hm-live .hm-bet-2 { transition-delay: .3s; } .hm-live .hm-bet-3 { transition-delay: .5s; }
+.hm-river { transition: transform 3s cubic-bezier(.35, 0, .3, 1); } .hm-live .hm-river { transform: translateX(9px); }
+.hm-play .lk-wheel { animation: lk-wheel 3.2s ease-in-out; }
+.hm-play .lk-smoke { animation: lk-smoke 2.4s linear; }
+
 /* The season: a little snow, petals or leaves fall, and on summer nights the fireflies rise */
 .hm-play .hm-air { animation: hm-air 3.3s cubic-bezier(.35, 0, .5, 1); }
 @keyframes hm-air { 50% { transform: translate(-9px, 86px); } 100% { transform: translateY(168px); } }
@@ -116,15 +124,15 @@ body { background: var(--page); color: var(--text); font: 400 1rem/1.5 var(--bod
    Wide screens: a folding screen. All the games stand side by side as tall slices of their
    pictures, and the one you point at (hm-open, set in home.js) opens out. The pictures never
    change size, only how much of each you see */
-@media (min-width: 73.75em) and (min-height: 37.5em) {
+@media (min-width: 80em) and (min-height: 37.5em) {
   .hm-screen {
     --tall: min(100svh - 96px, 62vw);
     --words: 185px;
     --art: min(var(--tall), (var(--tall) - var(--words)) / .77); /* on a short screen the picture leaves room for the words */
     --wide: calc(var(--art) * .6);
-    --slice: min((100vw - 112px - var(--wide)) / 6, var(--wide) * .55 + 8px);
+    --slice: min((100vw - 120px - var(--wide)) / 7, var(--wide) * .55 + 8px);
     --fold: .6s cubic-bezier(.4, 0, .15, 1);
-    display: flex; height: var(--tall); padding: 0 24px; max-width: calc(var(--wide) * 4.3 + 96px); margin: 0 auto; box-sizing: content-box; width: calc(100% - 48px);
+    display: flex; height: var(--tall); padding: 0 24px; max-width: calc(var(--wide) * 4.85 + 112px); margin: 0 auto; box-sizing: content-box; width: calc(100% - 48px);
   }
   .hm-panel { flex: 1 1 0; min-width: 0; padding: 0; transition: flex-grow var(--fold), flex-basis var(--fold); }
   .hm-open { flex: 0 0 var(--wide); }
@@ -141,16 +149,12 @@ body { background: var(--page); color: var(--text); font: 400 1rem/1.5 var(--bod
   .hm-words > :not(h2) { opacity: 0; transition: opacity .2s; }
   .hm-open .hm-words > :not(h2) { opacity: 1; transition: opacity .35s .2s; }
 }
-@media (min-width: 73.75em) and (min-height: 37.5em) and (max-height: 41.25em) { .hm-screen { --words: 207px; } .hm-words { padding-right: 8px; } .hm-words p { text-wrap: wrap; } } /* room for a second line */
+@media (min-width: 80em) and (min-height: 37.5em) and (max-height: 41.25em) { .hm-screen { --words: 207px; } .hm-words { padding-right: 8px; } .hm-words p { text-wrap: wrap; } } /* room for a second line */
 @media (max-width: 1040px) { .hm-words { padding: 0 14px 18px; } .hm-go { gap: 8px; } .hm-go .lk-btn { padding: 10px 14px; } }
 @media (max-width: 860px) {
   .hm-screen { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .hm-panel, .hm-panel:nth-child(n + 5) { grid-column: auto; }
+  .hm-panel { grid-column: auto; }
   .hm-words h2 { font-size: min(1.6rem, 5.8vw); }
-}
-@media (min-width: 641px) and (max-width: 860px) { /* the seventh has a row to itself: picture on the left, words on the right */
-  .hm-panel:last-child:nth-child(odd) { grid-column: 1 / -1; height: 440px; padding: 0 0 0 calc(50% + 4px); justify-content: center; }
-  .hm-panel:last-child:nth-child(odd) svg { width: calc(50% - 4px); height: 100%; margin: 0; aspect-ratio: auto; overflow: hidden; }
 }
 @media (max-width: 640px) {
   .lk-bar { padding: 12px 14px; }

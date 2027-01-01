@@ -4,7 +4,7 @@ let failures = 0;
 const assert = (ok, what) => { if (ok) console.log('ok  ', what); else { failures++; console.log('FAIL', what); } };
 global.draw = new Function(`${fs.readFileSync('chess/js/draw.js', 'utf8')}; return draw;`)(); // the chess pictures use the pieces of its board
 const css = fs.readFileSync('css/learn.css', 'utf8');
-for (const game of ['mahjong', 'backgammon', 'cribbage', 'hanafuda', 'go', 'chess', 'durak']) {
+for (const game of ['mahjong', 'backgammon', 'cribbage', 'hanafuda', 'go', 'chess', 'durak', 'poker']) {
   const n = art.count(game), page = fs.readFileSync(`${game}/learn.html`, 'utf8');
   assert(/js\/lesson-art\.js"><\/script>\s*<script src="\.\.\/js\/learn\.js"/.test(page) === n > 0, `${game}: the page loads the pictures only if it has some`);
   if (!n) { assert(art.draw(game, 0) === '', `${game}: no pictures yet`); continue; }

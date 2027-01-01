@@ -6,7 +6,7 @@ global.localStorage = { getItem: k => (k in S ? S[k] : null), setItem: (k, v) =>
 const ducks = new Function(`${read('js/ducks.js')}\nreturn ducks;`)(), sfx = require('../js/sound.js'), gamecard = require('../js/gamecard.js');
 
 const games = Object.keys(ducks.LESSONS);
-assert(games.length === 7 && ducks.count === 21, 'seven more ducks, and seven secrets');
+assert(games.length === 8 && ducks.count === 22, 'eight more ducks, and seven secrets');
 for (const [i, g] of games.entries()) {
   const lessons = (read(`${g}/js/lessons.js`).match(/^\s*\{ (?:later: true, )?title: '[^']+',(?: later: true,)? steps: \[/gm) || []).length;
   assert(lessons === ducks.LESSONS[g], `${g} has ${lessons} lessons`);
@@ -25,11 +25,15 @@ assert(done([...all.slice(1), 1, 1, 16, 99, -1, 'x', 1.5]) === 15, 'and each cou
 for (const bad of ['{', 'null', '{"done":5}', '[]']) { S['ts-learn-go'] = bad; assert(ducks.learned('go').done === 0, `damaged: ${bad}`); }
 
 // ---- the secret one ----
-assert(ducks.SECRET === 14 && ducks.sound(14) === 'history' && !ducks.found() && read('css/ducks.css').includes('.rx-history '), 'nobody has it at first');
-S['ts-history'] = JSON.stringify(games.slice(1)); assert(!ducks.found() && ducks.read().length === 6, 'six are not enough');
-S['ts-history'] = JSON.stringify([...games].reverse()); assert(ducks.found(), 'all seven, in any order');
+assert(ducks.SECRET === 15 && ducks.sound(15) === 'history' && !ducks.found() && read('css/ducks.css').includes('.rx-history '), 'nobody has it at first');
+S['ts-history'] = JSON.stringify(games.slice(1)); assert(!ducks.found() && ducks.read().length === 7, 'seven are not enough');
+S['ts-history'] = JSON.stringify([...games].reverse()); assert(ducks.found(), 'all eight, in any order');
+// it stays with whoever had it before poker came, and with whoever has been given it
+S['ts-history'] = JSON.stringify(games.slice(0, 7)); S['ts-scholar'] = 'met'; assert(ducks.found(), 'seven were enough then');
+S['ts-history'] = JSON.stringify(games.slice(0, 6)); assert(!ducks.found(), 'but not six'); delete S['ts-scholar'];
+S['ts-ducks'] = '["night","history"]'; assert(ducks.found(), 'kept with the others'); delete S['ts-ducks'];
 for (const bad of ['{', 'null', '7', '["tennis"]', '{"length":7}']) { S['ts-history'] = bad; assert(!ducks.found() && !ducks.read().length, `damaged: ${bad}`); }
-assert(ducks.heard(14).every(([what, { option }]) => sfx.ACTIONS[what] && (!option || sfx.ACTIONS[what].options[option])), 'its sounds exist');
+assert(ducks.heard(15).every(([what, { option }]) => sfx.ACTIONS[what] && (!option || sfx.ACTIONS[what].options[option])), 'its sounds exist');
 for (const g of games) { const page = read(`${g}/history.html`); assert(page.indexOf('js/ducks.js') > 0 && page.indexOf('js/ducks.js') < page.indexOf('js/history.js') && page.includes('css/ducks.css'), `${g}: its history can bring it`); }
 for (const f of ['index.html', 'you/index.html', 'privacy/index.html', ...games.flatMap(g => [`${g}/index.html`, `${g}/learn.html`, `${g}/history.html`])]) assert(!/(secret|scholar) duck/i.test(read(f)), `${f} does not give it away`);
 

@@ -14,7 +14,7 @@ Object.assign(lake, { snowy: true, sides: false });
 ok(scenes.names.every((n, i) => scenes.draw(n).replace(/hs-sky-\d+/g, '') === plain[i]) && lake.snowy && !lake.sides, 'the season outside does not reach the scenes');
 
 const used = [];
-for (const game of ['mahjong', 'backgammon', 'cribbage', 'hanafuda', 'go', 'chess', 'durak']) {
+for (const game of ['mahjong', 'backgammon', 'cribbage', 'hanafuda', 'go', 'chess', 'durak', 'poker']) {
   const page = fs.readFileSync(path.join(__dirname, '..', game, 'history.html'), 'utf8');
   const here = [...page.matchAll(/data-scene="(\w+)"/g)].map(m => m[1]);
   used.push(...here);

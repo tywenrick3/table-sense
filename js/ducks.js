@@ -36,6 +36,9 @@ const ducks = (() => {
   const cap = part('bell', p('M-1 2Q-3 -9 -13 -8Q-17 -3 -16 3Q-11 -2 -9 3Z', RUST) + p('M-1 2Q-3 -6 -11 -6.5Q-5 -4 -5 3Z', '#c9593f') + dot(-16, 4.5, 2.3, '#dfa63f') + line('M-17 5H-15', '#8a5a12', .8)) + part('bell two', p('M1 2Q4 -10 13 -7Q17 -2 15 4Q11 -1 9 3Z', '#4d7f99') + p('M1 2Q4 -8 11 -6Q6 -3 5 3Z', '#6d9cb4') + dot(14.5, 5.5, 2.3, '#dfa63f') + line('M13.5 6H15.5', '#8a5a12', .8)) + part('bell three', p('M-6 2Q-4 -10 2 -14Q8 -9 6 2Z', '#dfa63f') + p('M2 -14Q8 -9 6 2H1Q4 -6 2 -14Z', '#cf9434') + dot(2, -14.5, 2.3, RUST)) + p('M-10 1Q0 -3 10 1V4.5Q0 1 -10 4.5Z', PAPER) + [-7, -2.4, 2.4, 7].map(x => dot(x, 1.8, .8, RUST)).join('');
   const ruff = [[34, 34, '#dfa63f'], [38.5, 36.5, RUST], [43.5, 36.5, '#dfa63f'], [48, 34, RUST]].map(([x, y, c]) => p(`M${x - 3.6} ${y - 2.5}L${x} ${y + 6}L${x + 3.6} ${y - 2.5}Z`, c) + dot(x, y + 6.3, 1.2, '#dfa63f')).join('') + line('M33 32Q41 36 49.5 32', PAPER, 3);
   const card = (a, mark) => `<g transform="rotate(${a} 0 13)">${box(12, 17, 1.5, INK)}${box(10.6, 15.6, 1, PAPER)}${mark}</g>`, spade = at('translate(0 -1) scale(.8)', p('M0 -5Q5 -1 4.5 2Q3 4.5 .7 2.7L1.7 5.5H-1.7L-.7 2.7Q-3 4.5 -4.5 2Q-5 -1 0 -5Z', INK)), heart = at('translate(0 -1) scale(.8)', p('M0 5Q-5.5 1 -4.7 -2Q-3 -5 0 -2.3Q3 -5 4.7 -2Q5.5 1 0 5Z', '#b8452a'));
+  // for poker: two cards held close, seen from behind, and green spectacles like those of the man in the history
+  const back = box(8.6, 13.4, .6, '#4d7f99') + p('M0 -4.6L3 0L0 4.6L-3 0Z', PAPER) + p('M0 -2.2L1.4 0L0 2.2L-1.4 0Z', '#a8482b');
+  const spectacles = part('specs', line('M-1.6 -2.6L-9 -4', '#dfa63f', 1.3) + [[-.2, 3.4], [8.2, 2.6]].map(([x, r], i) => `<ellipse cx="${x + 2.4 - i * .6}" cy="-2" rx="${r}" ry="4" fill="#8fcf9a" fill-opacity=".92" stroke="#dfa63f" stroke-width="1.2"/>`).join('') + line('M1.2 -3.8L2.8 -4.4', PAPER, 1));
   const fan = card(-24, heart) + card(-2, spade) + card(20, heart);
 
   // a picture scroll that hangs from its rod, and what age does to a duck
@@ -90,6 +93,7 @@ const ducks = (() => {
     ['Good shape', 'go', SKY, 49, part('body', at('translate(-2 9.5) scale(.88)', body() + neck('M42 38L43 26') + band + at('translate(43 19)', shut + round() + dot(3, -2, 3.5, PAPER) + dot(3.3, -3.7, 1.9, INK) + dot(4, -4.4, .6, PAPER)) + part('wing', at('translate(6.5 10.5) scale(.8)', raised)))) + part('stone', stone(36.5, 16, '#26334b', '#4b5c7a', '#8b9bb8')) + part('stone two', stone(35.2, 11, '#cfc3a6', PAPER, '#ffffff')) + part('stone three', stone(36.8, 6, '#26334b', '#4b5c7a', '#8b9bb8'))],
     ['Your Majesty', 'chess', DUSK, 49, part('body', at('translate(3 8.5) scale(.88)', body() + cloak + part('head', neck('M42 38L43 26') + fur + at('translate(43 19) rotate(-10)', shut + round() + line('M0 -2.5Q3 0 6 -2.5', PAPER, 2)) + part('crown', at('translate(41.5 11) rotate(-14)', crown)))))],
     ['I’m the fool', 'durak', SKY, 49, part('body', at('translate(4 9.5) scale(.86)', body() + part('wing', at('translate(3 6) scale(.9)', raised) + at('translate(12.5 15) rotate(-12)', fan)) + part('head', neck('M42 38L43 26') + ruff + at('translate(43 19)', open + round() + eye) + part('cap', at('translate(42 11.5) rotate(-6)', cap)))))],
+    ['Poker face', 'poker', SKY, 49, part('body', at('translate(3 7) scale(.9)', body() + part('head', neck('M42 38L43 26') + band + bow + at('translate(43 19)', shut + round() + eye + spectacles)) + part('wing', raised + part('cards', at('translate(13 15)', card(-20, back) + card(6, back))))))],
     // The scholar, who is a secret
     ['That’s history', 'history', DUSK, 49, part('body', body() + part('head', neck('M42 38L43 26') + band + at('translate(43 19) rotate(-4)', shut + round() + at('translate(-3.5 -1)', beard) + eye + brow + glasses)) + part('wing', raised + at('translate(15 15) rotate(-8)', scroll)))],
     ['Us again', 'pair', '#a9c4cf', 50, part('rain', line('M8 3L7 6.5M3 13L2 16.5M55 2L54 5.5M62 9L61 12.5M2.5 26L1.5 29.5M62 27L61 30.5M59 39L58 42.5M1.5 41L.5 44.5', '#5f8fa3', 1.4)) + part('right', at('translate(24 19) scale(.59)', calmly('#b99468', '#9a7650', '#775a3c', '#b8946c'))) + part('parasol', at('translate(-4 0)', parasol)) + part('left', at('translate(-3 19) scale(.59)', calmly()))],
@@ -101,9 +105,9 @@ const ducks = (() => {
   ];
   const ripples = high => line(`M6 ${high + 6}H20M42 ${high + 9}H58M24 ${high + 12}H34`, RIPPLE, 1.8);
   // How many lessons each game has: the same as in sync.js, and checked by test/ducks.test.js
-  const LESSONS = { mahjong: 20, backgammon: 12, cribbage: 12, hanafuda: 10, go: 16, chess: 16, durak: 17 }, GAMES = Object.keys(LESSONS), FIRST = 7, SECRET = 14;
+  const LESSONS = { mahjong: 20, backgammon: 12, cribbage: 12, hanafuda: 10, go: 16, chess: 16, durak: 17, poker: 14 }, GAMES = Object.keys(LESSONS), FIRST = 7, SECRET = FIRST + GAMES.length;
   // What is heard with it: a sound of the ducks, and then a few of the game's own
-  const HEARD = { mahjong: ['wow', 'discard', .5], backgammon: ['haha', 'rattle', .3, .45, .62, .8, .95], cribbage: ['hello', 'peg', .55, .95, 1.35], hanafuda: ['wow', 'cardturn', .45], go: ['think', 'place', .45, .8, 1.15], chess: ['game', 'place', .7], durak: ['haha', 'cardtake', .6], history: ['game', 'cardturn', .4], pair: ['game'], traveller: ['hello'], comeback: ['wow'], tea: ['game'], night: ['think'], crane: ['oops'] };
+  const HEARD = { mahjong: ['wow', 'discard', .5], backgammon: ['haha', 'rattle', .3, .45, .62, .8, .95], cribbage: ['hello', 'peg', .55, .95, 1.35], hanafuda: ['wow', 'cardturn', .45], go: ['think', 'place', .45, .8, 1.15], chess: ['game', 'place', .7], durak: ['haha', 'cardtake', .6], poker: ['think', 'cardturn', .7], history: ['game', 'cardturn', .4], pair: ['game'], traveller: ['hello'], comeback: ['wow'], tea: ['game'], night: ['think'], crane: ['oops'] };
   function learned(game) {
     let done = [];
     try { done = JSON.parse(localStorage.getItem(`ts-learn-${game}`)).done; } catch (err) { /* none yet, or storage is off */ }
@@ -114,8 +118,19 @@ const ducks = (() => {
   function read() {
     try { const l = JSON.parse(localStorage.getItem('ts-history')); return Array.isArray(l) ? GAMES.filter(g => l.includes(g)) : []; } catch (err) { return []; }
   }
+  // Once it is yours it stays yours, also when a game is added later. It is kept with the other ducks you
+  // found (secrets.js). Before poker came it was not, and seven histories were all there were
+  function found() {
+    try {
+      const l = JSON.parse(localStorage.getItem('ts-ducks'));
+      if (Array.isArray(l) && l.includes('history')) return true;
+    } catch (err) { /* damaged, or storage is off */ }
+    const have = read();
+    if (have.length === GAMES.length) return true;
+    try { return localStorage.getItem('ts-scholar') === 'met' && GAMES.slice(0, 7).every(g => have.includes(g)); } catch (err) { return false; }
+  }
   return {
-    SECRET, read, found: () => read().length === GAMES.length,
+    SECRET, read, found,
     of: game => (GAMES.includes(game) ? FIRST + GAMES.indexOf(game) : -1), learned, LESSONS,
     // played by sfx when it comes up
     heard(i) { const [duck, what, ...at] = HEARD[ALL[i][1]] || [ALL[i][1]]; return [['duck', { option: duck }], ...at.map(after => [what, { after, strength: .6 }])]; },

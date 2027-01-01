@@ -46,7 +46,7 @@ assert(sent.length === 2, 'and again after three seconds');
 later(3000);
 
 // Hearing: only people at the table, only what is in the list, and not too often
-for (const n of [-1, 21, 1.5, '1', null, undefined, {}]) r.hear('ana', n);
+for (const n of [-1, 22, 1.5, '1', null, undefined, {}]) r.hear('ana', n);
 r.hear('door', 1);
 r.hear('stranger', 1);
 assert(!shown(), 'nothing from strangers, and nothing that is not in the list');
@@ -152,18 +152,18 @@ r.update({ others: [{ cid: 'ana', name: 'Ana', seat: 1 }], me: 0, over: false })
 assert(/data-react="12"/.test(r.row.innerHTML) && !/data-locked|rx-told/.test(r.row.innerHTML), 'yours');
 click({ react: '12' });
 assert(JSON.stringify(sent) === '[[null,{"type":"react","n":12}]]', 'and it can be sent');
-assert(!/data-react="14"/.test(r.row.innerHTML), 'not a word about the secret one');
-stored['ts-history'] = JSON.stringify(['mahjong', 'backgammon', 'cribbage', 'hanafuda', 'go', 'chess', 'durak']);
+assert(!/data-react="15"/.test(r.row.innerHTML), 'not a word about the secret one');
+stored['ts-history'] = JSON.stringify(['mahjong', 'backgammon', 'cribbage', 'hanafuda', 'go', 'chess', 'durak', 'poker']);
 later(9000);
 r.update({ others: [{ cid: 'ana', name: 'Ana', seat: 1 }], me: 0, over: false });
-assert(/data-react="14"/.test(r.row.innerHTML), 'until it is found');
+assert(/data-react="15"/.test(r.row.innerHTML), 'until it is found');
 sent.length = 0;
-click({ react: '14' });
-assert(JSON.stringify(sent) === '[[null,{"type":"react","n":14}]]', 'then it is sent like the others');
+click({ react: '15' });
+assert(JSON.stringify(sent) === '[[null,{"type":"react","n":15}]]', 'then it is sent like the others');
 delete stored['ts-history'];
 
 // Every table loads it, after the messages it needs
-for (const g of ['mahjong', 'backgammon', 'cribbage', 'hanafuda', 'go', 'chess', 'durak']) {
+for (const g of ['mahjong', 'backgammon', 'cribbage', 'hanafuda', 'go', 'chess', 'durak', 'poker']) {
   const page = read(`${g}/index.html`), at = f => page.indexOf(`../js/${f}`);
   assert(at('net.js') > 0 && at('react.js') > at('ducks.js') && at('ducks.js') > at('net.js') && at('react.js') > at('strip.js'), `${g} has the ducks`);
 }

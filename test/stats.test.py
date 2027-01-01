@@ -21,7 +21,7 @@ with tempfile.TemporaryDirectory() as d:
     ok(r['games']['chess'] == {'play': 2, 'solo': 1}, 'chess opened twice and begun once')
     ok(r['games']['go'] == {'learn': 1, 'friend': 1, 'end': 1, 'play': 1}, 'a game with a friend, begun and ended')
     ok(r['now']['people'] == 2 and r['now']['playing'] == {'chess': {'solo': 1, 'friend': 0}, 'go': {'solo': 0, 'friend': 1}}, 'who is there now')
-    for m in (None, [], 7, {}, {'what': 'open'}, {'what': 'x', 'page': 'play', 'game': 'go'}, {'what': 'begin', 'page': 'home'}, {'what': 'open', 'page': 'play', 'game': 'poker'}, {'what': ['open'], 'page': {}, 'game': []}):
+    for m in (None, [], 7, {}, {'what': 'open'}, {'what': 'x', 'page': 'play', 'game': 'go'}, {'what': 'begin', 'page': 'home'}, {'what': 'open', 'page': 'play', 'game': 'tennis'}, {'what': ['open'], 'page': {}, 'game': []}):
         try: ok(s.note(m) is False, f'ignored: {m}')
         except Exception as e: ok(False, f'{m} broke it: {e!r}')
     ok(s.note({'what': 'open', 'page': 'home', 'who': "'; DROP TABLE seen; --"}) and s.report()['everyone'] == 2, 'a made-up name is not a browser')
@@ -58,7 +58,7 @@ with tempfile.TemporaryDirectory() as d:
     for i in range(300): now[0] += 1; p(text=f'made up {i}')
     ok(s.db.execute('SELECT COUNT(*) FROM problems').fetchone()[0] == T.MAX_PROBLEMS, 'a flood of errors stops')
     l = lambda what, lesson='1 Three suits', game='mahjong': s.note({'what': what, 'lesson': lesson, 'game': game})
-    ok(l('lesson') and l('lesson') and l('lesson-done') and l('lesson', '10 Later') and l('lesson', '2 Hands') and not any((l('lesson', '0 x'), l('lesson', 'x'), l('lesson', None), l('lesson', '1 <b>'), l('lesson', '1 x', 'poker'))), 'lessons')
+    ok(l('lesson') and l('lesson') and l('lesson-done') and l('lesson', '10 Later') and l('lesson', '2 Hands') and not any((l('lesson', '0 x'), l('lesson', 'x'), l('lesson', None), l('lesson', '1 <b>'), l('lesson', '1 x', 'tennis'))), 'lessons')
     ok(s.report()['lessons'] == {'mahjong': [{'at': 1, 'title': 'Three suits', 'begun': 2, 'done': 1}, {'at': 2, 'title': 'Hands', 'begun': 1, 'done': 0}, {'at': 10, 'title': 'Later', 'begun': 1, 'done': 0}]}, 'in their order')
     ok(s.report()['backup'] == {'at': None, 'late': False}, 'no backup yet')
     open(os.path.join(d, 'backed-up'), 'w').close(); os.utime(os.path.join(d, 'backed-up'), (now[0] - 4 * 86400,) * 2)

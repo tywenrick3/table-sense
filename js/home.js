@@ -104,6 +104,17 @@
       ${moves('hm-answer', card(234, 466, 4, spade(17, -28, .42) + p('M-19 30L-23 2L-10 13L0-6L10 13L23 2L19 30Z', 'ink')))}`;
   };
 
+  SCENES.poker = () => {
+    // a pair of aces, and counters that go in to the middle one by one
+    const { willow } = seasons, card = (x, y, turn, inner) => at(x, y, paper(62, 88, inner), ` rotate(${turn})`);
+    const spade = (x, y, k) => at(x, y, p('M0-16C4-8 16-2 16 6C16 13 7 14 3 9L6 17H-6L-3 9C-7 14-16 13-16 6C-16-2-4-8 0-16Z', 'ink'), ` scale(${k})`), heart = (x, y, k) => at(x, y, p('M0 15C-5 7-17 0-17-7C-17-16-5-17 0-8C5-17 17-16 17-7C17 0 5 7 0 15Z', 'rust'), ` scale(${k})`);
+    const chip = (x, y, dark) => { const [a, b] = dark ? ['ink', 'paper'] : ['paper', 'ink']; return `<path d="M${x - 19} ${y}v6a19 8 0 0 0 38 0v-6Z" style="fill:var(--${a});stroke:var(--${b})" stroke-width="2.2"/><ellipse cx="${x}" cy="${y}" rx="19" ry="8" style="fill:var(--${a});stroke:var(--${b})" stroke-width="2.2"/><ellipse cx="${x}" cy="${y}" rx="${dark ? 10 : 4}" ry="${dark ? 4 : 1.8}" style="fill:${dark ? 'none' : 'var(--ink)'};stroke:var(--${b})" stroke-width="1.8"/>`; };
+    return `<circle cx="92" cy="166" r="29" style="fill:var(--sun)"/>${by({ spring: gulls([[214, 196, .7], [230, 184, .55]]), summer: cloud(236, 190, .7, .6), autumn: geese(232, 186, .5) })}${far('M0 334Q60 314 130 328T320 310V380H0Z')}${AIR}${ground('M-30 382V362Q40 350 110 358T240 360T350 348V382Z', 'M-30 382V374Q60 364 130 371T350 364V382Z')}${willow(18, 372, 112)}${grown(300, 366, 44)}
+      ${moves('hm-river', lake.steamer(178, 388, 1.08))}
+      ${card(112, 458, -7, spade(-18, -28, .42) + at(0, 4, p('M0-20C5-10 22-2 22 9C22 19 9 20 4 13L8 24H-8L-4 13C-9 20-22 19-22 9C-22-2-5-10 0-20Z', 'ink')))}${card(168, 462, 5, heart(-18, -28, .4) + heart(0, 6, 1.35))}
+      ${chip(238, 492)}${chip(238, 482, 1)}${chip(238, 472)}${[0, 1, 2].map(i => moves(`hm-bet hm-bet-${i + 1}`, chip(238 + [1, -1, 0][i], 462 - i * 10, i % 2 === 0))).join('')}${chip(282, 498, 1)}${chip(282, 488)}`;
+  };
+
   const GAMES = [
     { id: 'mahjong', name: 'Mahjong', about: 'Build a hand of sets, tile by tile.', players: 'For one to four', learn: 'mahjong/learn.html', play: 'mahjong/' },
     { id: 'backgammon', name: 'Backgammon', about: 'Race your checkers home past theirs.', players: 'For two', learn: 'backgammon/learn.html', play: 'backgammon/' },
@@ -112,11 +123,12 @@
     { id: 'go', name: 'Go', about: 'Surround the most of the board.', players: 'For two', learn: 'go/learn.html', play: 'go/' },
     { id: 'chess', name: 'Chess', about: 'Trap their king and guard yours.', players: 'For two', learn: 'chess/learn.html', play: 'chess/' },
     { id: 'durak', name: 'Durak', about: 'Beat every card, or pick them all up.', players: 'For two to four', learn: 'durak/learn.html', play: 'durak/' },
+    { id: 'poker', name: 'Poker', about: 'Hold the best hand, or make them think so.', players: 'For two', learn: 'poker/learn.html', play: 'poker/' },
   ];
 
   // On a wide screen one panel is open and the rest are slices (see home.css): to begin with, the game
   // you were at last. look is how far each picture moves aside so that a slice shows the best of it
-  const LOOK = { mahjong: -.12, backgammon: -.05, cribbage: -.22, hanafuda: 0, go: 0, chess: -.02, durak: -.06 };
+  const LOOK = { mahjong: -.12, backgammon: -.05, cribbage: -.22, hanafuda: 0, go: 0, chess: -.02, durak: -.06, poker: .2 };
   let first = null;
   try { first = localStorage.getItem('ts-last-game'); } catch (err) { /* off */ }
   if (!GAMES.some(g => g.id === first)) first = GAMES[0].id;
@@ -144,7 +156,7 @@
   };
   const rest = el => { if (!el.matches(':focus-within')) el.classList.remove('hm-live'); };
   const panels = document.querySelectorAll('.hm-panel');
-  const folds = matchMedia('(min-width: 73.75em) and (min-height: 37.5em)');
+  const folds = matchMedia('(min-width: 80em) and (min-height: 37.5em)');
   const open = el => panels.forEach(x => x.classList.toggle('hm-open', x === el));
   let soon, shut = null; // shut: the slice a finger came down on
   for (const el of panels) {

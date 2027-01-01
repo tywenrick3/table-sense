@@ -9,7 +9,7 @@ set -e
 cd "$(dirname "$0")"
 HOST="${1:-twenrick@raspberrypi.local}"
 V="$(git rev-parse --short HEAD)"
-FILES="index.html 404.html favicon.ico robots.txt sitemap.xml css fonts js icons sounds mahjong backgammon cribbage hanafuda go chess durak stats you privacy"
+FILES="index.html 404.html favicon.ico robots.txt sitemap.xml css fonts js icons sounds mahjong backgammon cribbage hanafuda go chess durak poker stats you privacy"
 LOCK=".tablesense-publishing"
 SITE="https://tablesense.twenrick.com"
 stop() { echo "Not published: $1" >&2; exit 1; }
@@ -36,7 +36,7 @@ ssh "$HOST" "mkdir -p -m 700 .tablesense"
 ssh "$HOST" "find mahjong-teach -name '*.html' -exec sed -i -E 's#(href|src)=\"((\.\./|/)?(css|js|icons)/[^\"?]+)\"#\\1=\"\\2?v=$V\"#g' {} +"
 ssh "$HOST" "sed -i 's#js/engine-worker.js#js/engine-worker.js?v=$V#' mahjong-teach/backgammon/js/engine.js"
 ssh "$HOST" "sed -i 's#js/kata-worker.js#js/kata-worker.js?v=$V#' mahjong-teach/go/js/kata.js"
-ssh "$HOST" "sed -i 's#js/brain-worker.js#js/brain-worker.js?v=$V#' mahjong-teach/chess/js/brain.js mahjong-teach/durak/js/brain.js mahjong-teach/hanafuda/js/brain.js mahjong-teach/cribbage/js/brain.js"
+ssh "$HOST" "sed -i 's#js/brain-worker.js#js/brain-worker.js?v=$V#' mahjong-teach/chess/js/brain.js mahjong-teach/durak/js/brain.js mahjong-teach/hanafuda/js/brain.js mahjong-teach/cribbage/js/brain.js mahjong-teach/poker/js/brain.js"
 # restart so a changed server takes effect (this ends any tables in progress)
 ssh "$HOST" "sudo systemctl restart mahjong-teach"
 

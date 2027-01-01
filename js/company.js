@@ -4,7 +4,7 @@
 // the You page and decided by the server.
 
 const company = (() => {
-  const path = location.pathname.split('/').filter(Boolean), GAMES = ['mahjong', 'backgammon', 'cribbage', 'hanafuda', 'go', 'chess', 'durak'];
+  const path = location.pathname.split('/').filter(Boolean), GAMES = ['mahjong', 'backgammon', 'cribbage', 'hanafuda', 'go', 'chess', 'durak', 'poker'];
   const game = GAMES.find(g => path.includes(g)) || '', page = /learn(\.html)?$/.test(location.pathname) ? 'learn' : /(review|history)(\.html)?$/.test(location.pathname) || !game ? '' : 'play';
   const heard = []; // told after every answer
   let last = 0, every = 15000, left = Date.now(), away = document.hidden; // left: when you turned to something else

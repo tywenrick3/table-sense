@@ -7,6 +7,8 @@ tunes are played on wooden bars. No recording is in them.
 The ducks (`duck-…`, the reactions at a table with friends) are made from scratch too, in the same
 room, with `docs/sounds/ducks.py`: a reed that buzzes through a bill, and drops of water.
 
+Poker's wooden counters and the knock for a check are made the same way with `docs/sounds/counters.py`.
+
 The script's own files are in `docs/sounds/table/`. The ones here are the same sounds, bit for
 bit, in a quarter of the space: `afconvert -f flac -d flac NAME.wav NAME.flac` on a Mac.
 
