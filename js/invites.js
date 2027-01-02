@@ -4,7 +4,7 @@
 // games ask it through net.js, which copes without it.
 
 const invites = (() => {
-  const GAMES = { mahjong: 'mahjong', backgammon: 'backgammon', cribbage: 'cribbage', hanafuda: 'hanafuda', go: 'Go', chess: 'chess', durak: 'Durak' };
+  const GAMES = { mahjong: 'mahjong', backgammon: 'backgammon', cribbage: 'cribbage', hanafuda: 'hanafuda', go: 'Go', chess: 'chess', durak: 'Durak', poker: 'poker' };
   const clean = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
   const table = typeof net === 'undefined' ? null : net; // only pages with a game have one
   const game = Object.keys(GAMES).find(g => location.pathname.split('/').includes(g));

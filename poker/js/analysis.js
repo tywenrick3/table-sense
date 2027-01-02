@@ -17,7 +17,11 @@ const analysis = (() => {
   function replay(item) {
     try {
       const { me, log, who } = item;
-      if (!R.dealt(log) || log[0].stacks.length !== 2 || ![0, 1].includes(me) || !WHO.includes(who) || !log.every(h => h.hands[me].length === 2 && h.hands[me].every(c => c !== null))) return null;
+      const n = R.dealt(log) ? log[0].stacks.length : 0;
+      // who is one way of playing, or with three or four a list by seat
+      if (!n || !Number.isInteger(me) || me < 0 || me >= n || !(n === 2 ? WHO.includes(who) : Array.isArray(who) && who.length === n && who.every((w, i) => i === me || WHO.includes(w)))) return null;
+      if (item.names !== undefined && !(Array.isArray(item.names) && item.names.length === n && item.names.every(x => typeof x === 'string'))) return null;
+      if (!log.every(h => h.stacks.length === n && h.hands[me].length === 2 && h.hands[me].every(c => c !== null))) return null;
       return log.flatMap((h, n) => {
         const acts = R.steps({ board: h.board }, h), end = R.ended(h, me), out = [];
         if (!acts || !end) throw new Error('not a hand that can happen');
@@ -58,6 +62,7 @@ const analysis = (() => {
   // In chips, for one hand. It has three parts: the two cards you were dealt, each card that came, and what they turned
   // out to have next to what their bets said. turns are your choices in this hand. Null if you never saw their cards
   function luck(h, me, steps, turns) {
+    if (h.stacks.length > 2) return luckMany(h, me, steps, turns);
     const mine = h.hands[me], theirs = h.hands[1 - me], end = steps[steps.length - 1].v;
     if (!theirs.length || theirs[0] === null) return null;
     const acts = R.steps({ board: h.board }, h), matched = 2 * Math.min(...end.put), streets = ON_BOARD.filter(n => n <= h.seen), chance = streets.map(n => ahead(mine, theirs, h.board.slice(0, n))), parts = [];
@@ -74,6 +79,32 @@ const analysis = (() => {
     return { chips: sum(parts.map(p => p.chips)), parts, chance: chance[chance.length - 1] };
   }
 
+  // The same with several others. Each card is weighed against those who were still in when it came, and so folding is
+  // never luck. Cards that came after you folded do not count. Null if you never saw everyone's cards
+  function luckMany(h, me, steps, turns) {
+    const acts = R.steps({ board: h.board }, h), end = steps[steps.length - 1].v, n = h.hands.filter(x => x.length).length, parts = [];
+    if (!h.hands[me].length) return null;
+    const folded = street => h.stacks.map((_, i) => acts.some(a => a.seat === i && a.kind === 'fold' && a.before.street < street));
+    const share = (street, cards) => { const out = folded(street), foes = h.hands.filter((x, i) => i !== me && x.length && !out[i]); return out[me] || foes.some(x => x[0] === null) ? null : foes.length ? O.among([h.hands[me], ...foes], h.board.slice(0, cards)) : 1; };
+    const matched = put => put.reduce((x, y) => x + Math.min(y, put[me]), 0), streets = ON_BOARD.filter(x => x <= h.seen), start = share(0, 0);
+    if (start === null) return null;
+    parts.push({ what: 'deal', from: 1 / n, to: start, chips: (start - 1 / n) * n * R.BIG });
+    let chance = start;
+    for (let k = 1; k < streets.length; k++) {
+      if (folded(k)[me]) break;
+      const from = share(k, streets[k - 1]), to = share(k, streets[k]), first = acts.find(a => a.before.street === k);
+      if (from === null) return null;
+      parts.push({ what: 'card', street: k, from, to, chips: (to - from) * matched(first ? first.before.put : end.put) });
+      chance = to;
+    }
+    const last = steps.length - 2, t = turns[last];
+    if (h.open.includes(me) && t) {
+      const from = C.kind(t.mine) === 'bet' ? t.mine.chance[0] : t.x.chance[0], street = steps[last].street, foes = h.open.filter(i => i !== me).map(i => h.hands[i]), to = O.among([h.hands[me], ...foes], h.board.slice(0, ON_BOARD[street]));
+      parts.push({ what: 'theirs', from, to, chips: (to - from) * matched(end.put) });
+    }
+    return { chips: sum(parts.map(p => p.chips)), parts, chance };
+  }
+
   // ---- a whole hand, and a whole game ----
   function hand(item, steps, turns, n) {
     const at = steps.map((s, i) => i).filter(i => steps[i].hand === n), h = item.log[n], mine = at.slice(0, -1), wrong = mine.filter(i => bad(turns[i]));
@@ -85,7 +116,8 @@ const analysis = (() => {
     return { hands, net, cards, play: net - cards, hidden: hands.length - known.length, wrong, worst, lost: sum(hands.map(h => h.lost)) };
   }
   // How you stood after each step, as a share of all the chips. It only moves when a hand ends
-  const heights = (item, steps) => steps.map(s => { const h = item.log[s.hand], all = sum(h.stacks); return (h.stacks[item.me] + (s.kind === 'end' ? h.gain[item.me] : 0)) / all; });
+  // With more than two, half way up is still an even share
+  const heights = (item, steps) => steps.map(s => { const h = item.log[s.hand], all = sum(h.stacks), x = (h.stacks[item.me] + (s.kind === 'end' ? h.gain[item.me] : 0)) / all, even = 1 / h.stacks.length; return x < even ? x / even / 2 : .5 + (x - even) / (1 - even) / 2; });
   function bird(item, steps, turns) { // about 20 choices in ten hands
     const list = turns.filter(Boolean).map(t => t.name), low = Math.min(...heights(item, steps));
     return K.bird(list, { won: item.winner === item.me, low, beaten: .2, quick: 14, long: 45 });
@@ -113,6 +145,13 @@ const analysis = (() => {
   }
   function headline(s, item, them) {
     const won = item.winner === item.me, level = item.winner === null, kind = s.cards >= 2 * LEAST ? 1 : s.cards <= -2 * LEAST ? -1 : 0;
+    // Among several, not coming first is not the same as losing
+    if (Array.isArray(item.who) && !won) {
+      if (!s.net) return 'You finished with the chips you started with.';
+      const out = `You finished ${num(Math.abs(s.net))} chips ${s.net > 0 ? 'ahead' : 'behind'}`;
+      return s.net > 0 ? `${out}${kind ? kind > 0 ? ', with help from the cards' : ', although the cards were against you' : ''}.`
+        : `${out}${kind < 0 ? s.play >= 0 ? ' because of the cards' : ', and the cards were partly to blame' : kind ? ', although the cards helped you' : ', and it was not the cards'}.`;
+    }
     if (level) return 'You finished level.';
     if (!kind) return won ? 'You won, and not because of the cards.' : `You lost, and it was not the cards.`;
     if (won) return kind > 0 ? s.play >= 2 * LEAST && s.lost < s.play ? 'You won with good choices and good cards.' : 'You won, mostly because of the cards.' : 'You won, although the cards were against you.';
@@ -128,7 +167,7 @@ const analysis = (() => {
   }
   const isAgain = a => Boolean(a) && Number.isSafeInteger(a.when) && Array.isArray(a.gains) && a.gains.length <= 1000 && a.gains.every(Number.isInteger);
   // Can it be played from the other side? Only if all its cards are known
-  const turnable = item => !item.friend && !item.again && item.log.every(h => h.hands.every(x => x.length === 2 && x[0] !== null) && h.board.length === 5);
+  const turnable = item => !item.friend && !item.again && item.log[0].stacks.length === 2 && item.log.every(h => h.hands.every(x => x.length === 2 && x[0] !== null) && h.board.length === 5);
   // What rules.start() needs to deal the same cards the other way round
   const turned = item => ({ length: item.length, deals: R.turned(item.log), first: 1 - (item.me ? 1 - item.log[0].dealer : item.log[0].dealer), again: { when: item.when, gains: item.log.map(h => h.gain[item.me]) } });
   const together = s => { const n = s.first + s.then; return `Over both sides of these cards you are ${n ? `${num(n)} chips ${n > 0 ? 'ahead' : 'behind'}` : 'exactly level'}.`; };

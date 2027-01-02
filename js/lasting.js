@@ -14,7 +14,7 @@
 // name of a friend who is still on the way.
 
 const lasting = (() => {
-  const GAMES = { mahjong: 'Mahjong', backgammon: 'Backgammon', cribbage: 'Cribbage', hanafuda: 'Hanafuda', go: 'Go', chess: 'Chess', durak: 'Durak' };
+  const GAMES = { mahjong: 'Mahjong', backgammon: 'Backgammon', cribbage: 'Cribbage', hanafuda: 'Hanafuda', go: 'Go', chess: 'Chess', durak: 'Durak', poker: 'Poker' };
   const inText = g => (['go', 'durak'].includes(g) ? GAMES[g] : g);
   const KEY = 'ts-today', DAY = 12 * 3600e3, PATIENCE = 6000, LATE = 25000, SOON = 10 * 60e3;
   const clean = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);

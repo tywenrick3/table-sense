@@ -16,7 +16,7 @@ test('the counters add up to the amount, and an amount always looks the same', (
 });
 
 // play.js as the page has it, without a page
-const box = { console, URLSearchParams, location: { search: '' }, holdem, odds, habits, talk, draw, coach, lake: { scene: () => '' }, brain: {}, shell: { start() {}, hold: false, said: 'x', duel: { net: null } }, document: { addEventListener() {}, body: { classList: { toggle() {} } }, getElementById: () => ({ value: 'careful', innerHTML: '' }) }, chips: n => n.toLocaleString('en') };
+const box = { console, URLSearchParams, location: { search: '' }, holdem, odds, habits, talk, draw, coach, lake: { scene: () => '' }, brain: {}, shell: { start() {}, hold: false, said: 'x', duel: { net: null } }, document: { addEventListener() {}, body: { classList: { toggle() {} } }, getElementById: () => ({ value: 'careful', innerHTML: '', querySelector: () => ({}) }), querySelector: () => ({ value: '2', addEventListener() {} }) }, chips: n => n.toLocaleString('en') };
 vm.runInNewContext(`${fs.readFileSync(path.join(__dirname, '../js/play.js'), 'utf8')}\nthis.game = game;`, box);
 const { game, shell } = box, plain = x => JSON.parse(JSON.stringify(x)), offered = s => { const v = holdem.view(s, s.turn); return plain(game.bets(v, holdem.choices(v, v.me))); };
 

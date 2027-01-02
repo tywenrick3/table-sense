@@ -245,7 +245,7 @@
     open: (_, who) => { const { me } = page, f = me.friends.find(g => g.username === who); return f ? show(f, 'friend') : show(me.asks.find(g => g.username === who), 'asks'); },
     // Open a table of the game chosen, and invite them from there
     play: async (_, who) => {
-      const f = page.me.friends.find(g => g.username === who), game = f && await card(f, ['Which game would you like to play?'], Object.entries(GAMES).filter(([g]) => g !== 'poker'), 'yo-which');
+      const f = page.me.friends.find(g => g.username === who), game = f && await card(f, ['Which game would you like to play?'], Object.entries(GAMES), 'yo-which');
       if (!game) return;
       try { sessionStorage.setItem('ts-pressed', JSON.stringify({ meet: f.username })); } catch (err) { /* they press Play a friend there */ }
       location.href = `${people.root}${game}/`;

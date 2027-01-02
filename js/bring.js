@@ -72,7 +72,7 @@ const qr = (() => {
 })();
 
 const bring = (() => {
-  const GAMES = { mahjong: 'mahjong', backgammon: 'backgammon', cribbage: 'cribbage', hanafuda: 'hanafuda', go: 'Go', chess: 'chess', durak: 'Durak' };
+  const GAMES = { mahjong: 'mahjong', backgammon: 'backgammon', cribbage: 'cribbage', hanafuda: 'hanafuda', go: 'Go', chess: 'chess', durak: 'Durak', poker: 'poker' };
   const game = typeof location === 'undefined' ? '' : Object.keys(GAMES).find(g => location.pathname.split('/').includes(g));
   const link = () => `${location.origin}${location.pathname}?room=${net.code}`;
   const sends = () => Boolean(navigator.share) && matchMedia('(pointer: coarse)').matches; // a phone or tablet, which has its own way to send things

@@ -78,6 +78,25 @@
 }
 @media (max-width: 560px) { .pk-choosing .strip .strip-ask { display: none; } } /* room for the amounts */
 
+/* three or four players: the others side by side, the next to play on the left */
+.pk-others { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; }
+.pk-others .pk-seat { --card: 42px; --pile: 22px; grid-template: "two who" auto "two bet" 30px "has has" auto / auto minmax(0, 1fr); gap: 0 10px; align-items: end; justify-content: center; padding: 6px 8px; border-radius: var(--round); }
+.pk-others .pk-seat.turn { background: color-mix(in srgb, var(--on-water) 13%, transparent); }
+.pk-others .pk-who .pk-counters { max-width: 74px; }
+.pk-others .pk-who { grid-area: who; flex-direction: row-reverse; gap: 8px; } .pk-others .pk-two { grid-area: two; gap: 5px; width: calc(var(--card) * 2 + 5px); } .pk-others .pk-bet { grid-area: bet; min-height: 0; gap: 6px; } .pk-others .pk-has { grid-area: has; }
+.pk-others .pk-who { justify-content: flex-end; } .pk-others .pk-bet { --pile: 17px; } .pk-others .pk-bet small { display: none; }
+.pk-seat.out { opacity: .65; }
+@media (max-width: 1100px) and (min-width: 601px) { .pk-others .pk-who .pk-counters { display: none; } }
+@media (max-width: 600px) {
+  .pk-others { gap: 4px; } .pk-others .pk-seat { --card: 36px; grid-template: "who" auto "two" auto "bet" 24px "has" auto / minmax(0, 1fr); gap: 3px 0; justify-items: center; padding: 5px 3px; }
+  .pk-others .pk-who, .pk-others .pk-bet { max-width: 100%; } .pk-others .pk-who { text-align: center; } .pk-others .pk-who .pk-counters { display: none; } .pk-others .pk-sum { justify-content: center; } .pk-others .pk-has { font-size: .8rem; line-height: 1.2; min-height: 2.4em; margin: 0; } .pk-others .pk-bet { align-items: center; } .pk-others .pk-bet { --pile: 13px; }
+}
+@media (max-height: 840px) and (min-width: 601px) { .pk-others .pk-seat { --card: min(42px, 5svh); } }
+@media (max-height: 480px) and (min-width: 561px) { .pk-others .pk-seat { --card: 7.5svh; padding: 2px 6px; grid-template-rows: auto 20px auto; } .pk-others .pk-bet { --pile: 12px; } .pk-others .pk-has { font-size: .8rem; } }
+.pk-seat { --duck: ledge right 104px; } .pk-others .pk-seat { --duck: ledge mid 92px; }
+@media (max-height: 480px) and (min-width: 561px) { .pk-seat { --duck: ledge right 84px; } .pk-others .pk-seat { --duck: over left 70px; } }
+#coach .pk-all .pk-of { margin-top: 0; }
+
 /* the lessons */
 .pk-above { display: grid; gap: 14px; margin-bottom: 18px; } .pk-above:last-child { margin-bottom: 0; }
 .pk-sheet { max-width: 560px; padding: 14px 18px; color: #22304a; background: var(--paper); border-radius: var(--round); } .pk-sheet.small { max-width: 400px; } .pk-sheet .pk-chart { margin: 0; } .pk-sheet p { margin: 0; }

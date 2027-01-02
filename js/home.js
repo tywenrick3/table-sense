@@ -123,7 +123,7 @@
     { id: 'go', name: 'Go', about: 'Surround the most of the board.', players: 'For two', learn: 'go/learn.html', play: 'go/' },
     { id: 'chess', name: 'Chess', about: 'Trap their king and guard yours.', players: 'For two', learn: 'chess/learn.html', play: 'chess/' },
     { id: 'durak', name: 'Durak', about: 'Beat every card, or pick them all up.', players: 'For two to four', learn: 'durak/learn.html', play: 'durak/' },
-    { id: 'poker', name: 'Poker', about: 'Hold the best hand, or make them think so.', players: 'For two', learn: 'poker/learn.html', play: 'poker/' },
+    { id: 'poker', name: 'Poker', about: 'Hold the best hand, or make them think so.', players: 'For two to four', learn: 'poker/learn.html', play: 'poker/' },
   ];
 
   // On a wide screen one panel is open and the rest are slices (see home.css): to begin with, the game

@@ -25,9 +25,12 @@ const habits = (() => {
     return [...to.map(x => x > c.most * .75 ? c.most : x), c.most]; // nobody leaves a few chips behind
   }
 
-  // How likely each choice is with a hand standing at `at`: { fold, stay, half, pot, all }
-  function choose(who, at, { call, pot, street, raises, can, far }) {
-    const h = P[who], less = Math.pow(.45, Math.max(0, raises - (street ? 1 : 0))); // the more raises, the better the hand it takes
+  // With two or three others in the hand it takes a better one to bet or to stay, and a bluff has more people to get past
+  const TIGHT = [1, 1, .82, .7], BLUFF = [1, 1, .55, .3];
+
+  // How likely each choice is with a hand standing at `at`: { fold, stay, half, pot, all }. foes: how many others are still in
+  function choose(who, at, { call, pot, street, raises, can, far, foes = 1 }) {
+    const p = P[who], t = TIGHT[foes], h = foes < 2 ? p : { ...p, open: p.open * t, limp: p.limp * (1 + t) / 2, bet: p.bet * t, bluff: p.bluff * BLUFF[foes], trick: p.trick * BLUFF[foes], raise: p.raise * t, loose: p.loose * t }, less = Math.pow(.45, Math.max(0, raises - (street ? 1 : 0))); // the more raises, the better the hand it takes
     let fold = 0, raise, good;
     if (!call) { good = top(at, h.bet) * h.often; raise = good + (1 - good) * h.bluff * (1 - top(at, .6)); }
     else if (!street && !raises) { // the dealer, before anyone has raised

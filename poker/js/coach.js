@@ -14,16 +14,33 @@ const coach = (() => {
     ['The turn', 'One card is still to come.'],
     ['The river', 'All the cards are out. Your hand will not change now.'],
   ];
-  // truth: what they turned out to have, for someone who had asked what they could have
+  const MORE = 'With more players, somebody is more likely to hold something good. You need a better hand to stay in than you do against one.';
+  // who: how the others play, one name or a list by seat. truth: what they turned out to have, for someone who had asked what they could have
   function intro(v, who, alone, truth) {
-    const about = alone && ABOUT[who] ? ABOUT[who] : '';
+    const many = v.stacks.length > 2, bettor = many ? raiser(v) : null, about = !alone ? '' : !many ? ABOUT[who] || '' : bettor !== null ? ABOUT[who[bettor]] || '' : '';
     if (v.phase === 'bet') {
       if (v.open) return { title: 'All in', text: 'Nobody can bet any more, so the rest of the cards are dealt.' };
+      if (!v.hands[v.me].length) return { title: 'You are out', text: 'Your chips are gone. The others play on.' };
+      if (v.folded[v.me]) return { title: 'You folded', text: 'The others play this hand out. Watch who bets, and what they turn out to have.' };
+      if (many && alone && v.round === 1 && !v.street && bettor === null) return { title: 'Who you are playing', text: [...who.filter((x, i) => i !== v.me && ABOUT[x]).map(x => ABOUT[x]), MORE] };
       const [title, text] = STREET[v.street];
       return { title, text: [text, about].filter(Boolean) };
     }
     return { title: v.phase === 'over' ? 'Good game' : 'This hand is over', text: truth || v.show.open.length ? [truth, 'The five cards that count are bright, and the others are dimmed.'].filter(Boolean) : 'When everyone else folds you win without showing your cards.' };
   }
+
+  // The last of the others to bet or raise on this street who is still in, or null
+  function raiser(v) {
+    if (!v.to || (!v.street && v.to === 20)) return null; // the blinds are not a raise
+    const last = [...v.hand.acts].reverse().find(([, kind]) => kind === 'bet' || kind === 'raise');
+    return last && last[0] !== v.me && !v.folded[last[0]] ? last[0] : null;
+  }
+  // What the others are called at a table with friends, by seat. Otherwise it is how they play
+  let seated = null;
+  const sit = names => { seated = names || null; };
+  const called = ({ seat, who }) => (seated && seated[seat]) || NAMES[who];
+  const several = x => Boolean(x.foes) && x.foes.length > 1, fellow = (x, who) => x.foes ? called(x.foes[0]) : NAMES[who], foes = x => x.foes ? x.foes.length : 1;
+  const good = x => [.6, .43, .34][foes(x) - 1]; // a really good chance of winning, against so many
 
   // ---- weighing up a choice. x is what think.study() gives ----
   const upper = t => t[0].toUpperCase() + t.slice(1), pc = p => Math.round(p * 100), num = n => n.toLocaleString('en');
@@ -36,10 +53,10 @@ const coach = (() => {
   // The choice to suggest, and another that does about as well, if there is one
   // Strong bets when you check, so holding back a good hand often gains as much as betting it. The sums look only one
   // bet ahead and cannot see that, so unless you are the last to act, not betting is never wrong against Strong
-  const waits = (x, who) => who === 'strong' && !x.last && x.chance[0] >= .6;
+  const waits = (x, who) => (x.foes ? x.foes.some(f => f.who === 'strong') : who === 'strong') && !x.last && x.chance[0] >= good(x);
   function weigh(x, who) {
     const list = x.list.filter(m => fair(x, m)), best = list[0], rest = list.slice(1).filter(m => kind(m) !== kind(best));
-    const early = x.c.street === 0 && kind(best) === 'bet' && x.chance[0] < .6; // so much can still happen before the flop that only a really good hand has to raise
+    const early = x.c.street === 0 && kind(best) === 'bet' && x.chance[0] < good(x); // so much can still happen before the flop that only a really good hand has to raise
     const near = rest.find(m => ((early || (waits(x, who) && kind(best) === 'bet')) && kind(m) === 'stay') || best.value[0] - m.value[0] < Math.max(5, .07 * big(x)) || surely(best, m) < 0);
     return { best, near: near || null };
   }
@@ -56,16 +73,21 @@ const coach = (() => {
 
   // Why a choice is a good one
   function why(v, x, m, who) {
-    const name = NAMES[who], chance = x.chance[0], need = price(x);
+    const many = several(x), name = many ? '' : fellow(x, who), chance = x.chance[0], need = price(x);
     if (m.way === 'fold') return `You would win ${times(chance)}, and calling needs ${Math.ceil(need * 100)} in 100 to pay for itself.`;
     if (m.way === 'stay' && x.call) return chance >= need ? `You win ${times(chance)}. Calling pays for itself from ${Math.ceil(need * 100)} in 100.` : `You win ${times(chance)}, a little less often than a call needs.`;
     const bets = x.list.filter(o => kind(o) === 'bet' && fair(x, o)), bet = m.way === 'stay' ? bets[0] : m;
     if (m.way === 'stay') {
       if (!bet) return 'Checking costs nothing.';
-      if (chance < .35) return bet.folds[0] < .35 ? `You win only ${times(chance)}, and ${name} would rarely fold to a bet. Checking costs nothing.` : `You win only ${times(chance)}. Checking costs nothing.`;
-      return bet.chance[0] < .5 ? `You win ${times(chance)}, but the hands that would call a bet mostly beat you. Checking keeps the pot small.` : 'Checking costs nothing, and a bet would not gain much here.';
+      if (chance < .7 / (foes(x) + 1)) return bet.folds[0] < .35 ? `You win only ${times(chance)}, and ${many ? 'somebody would probably call' : `${name} would rarely fold to`} a bet. Checking costs nothing.` : `You win only ${times(chance)}. Checking costs nothing.`;
+      return bet.chance[0] < (many ? .4 : .5) ? `You win ${times(chance)}, but the hands that would call a bet mostly beat you. Checking keeps the pot small.` : 'Checking costs nothing, and a bet would not gain much here.';
     }
     const folds = bet.folds[0], after = bet.chance[0], pay = bet.to - v.bets[v.me], works = pay / (pay + x.pot);
+    if (many) {
+      if (after >= .5) return `When somebody stays in you still win ${times(after)}, so a bigger pot is good for you.`;
+      if (folds >= works) return `Everyone would fold ${times(folds)}. If you never won when called, this bet would need to work ${Math.ceil(works * 100)} times in 100.`;
+      return `Everyone would fold ${times(folds)}, and when somebody calls you still win ${times(after)}. Together that is worth more than ${x.call ? 'calling' : 'checking'}.`;
+    }
     if (after >= .55) return `When ${name} stays in you still win ${times(after)}, so a bigger pot is good for you.${folds < .15 ? ` ${name} would seldom fold.` : ''}`;
     if (folds >= works) return `${name} would fold ${times(folds)}. If you never won when called, this bet would need to work ${Math.ceil(works * 100)} times in 100.`;
     return `${name} would fold ${times(folds)}, and when called you still win ${times(after)}. Together that is worth more than ${x.call ? 'calling' : 'checking'}.`;
@@ -74,12 +96,24 @@ const coach = (() => {
   // ---- the three steps of a hint ----
   // First: what did their bets say? It asks for a guess, and gives nothing away
   function question(v, who) {
+    if (v.stacks.length > 2) return asked(v, who);
     const name = NAMES[who], acts = v.hand.acts.filter(a => a[0] !== v.me), last = acts[acts.length - 1], to = last && last[2];
     const now = last && (v.seen[1 - v.me] !== null || v.to > 0);
     if (!now) return v.street ? `You go first this time. Think about what ${name} has done in this hand so far. Which hands would they still have?` : 'Nobody has raised yet. Are your two cards better than most?';
     if (last[1] === 'check') return `${name} checked. Would they have bet a good hand?`;
     if (last[1] === 'call') return `${name} only called. Would they have raised with their best hands?`;
     return `${name} ${last[1] === 'bet' ? 'bet' : 'raised to'} ${num(to)}. Which hands would they do that with, and how many of those do you beat?`;
+  }
+  // The same with several others: who bet last, and who has stayed in since
+  function asked(v, who) {
+    const name = i => called({ seat: i, who: who[i] }), there = v.stacks.map((_, i) => i).filter(i => i !== v.me && v.hands[i].length && !v.folded[i]), by = raiser(v);
+    if (there.length === 1 && by === null) return `Only ${name(there[0])} is left. Think about what they have done in this hand so far. Which hands would they still have?`;
+    if (by !== null) {
+      const since = v.hand.acts.slice(v.hand.acts.map(a => a[0] === by && (a[1] === 'bet' || a[1] === 'raise')).lastIndexOf(true) + 1).filter(a => a[1] === 'call').map(a => a[0]), [, kind, to] = v.hand.acts.filter(a => a[0] === by).pop();
+      return `${name(by)} ${kind === 'bet' ? 'bet' : 'raised to'} ${num(to)}${since.length ? `, and ${list(since.map(name))} called` : ''}. Which hands would ${since.length ? 'each of them' : 'they'} do that with, and how many of those do you beat?`;
+    }
+    if (!v.street) return `Nobody has raised yet, and ${count(there.length)} others are still in. Are your two cards good enough to beat all of them?`;
+    return there.some(i => v.seen[i] !== null) ? 'Nobody has bet yet on this card. Would the ones who checked have bet a good hand?' : `You go first, and ${count(there.length)} others are still in. What has each of them done in this hand so far?`;
   }
   const NAMED = [
     [['A pair', 'in their hand'], ['Two high cards', 'ten or better'], ['One high card', 'ten or better'], ['No high card', 'and no pair']],
@@ -103,9 +137,10 @@ const coach = (() => {
   }
   // Then: what they could have, your chance, and what it costs
   function reading(v, x) {
-    const shares = hundred(x.groups), rows = NAMED[v.street ? 1 : 0].map(([name, about], i) => [name, about, shares[i]]).filter((r, i) => !(v.street === 3 && i === 2));
+    const table = groups => { const shares = hundred(groups); return NAMED[v.street ? 1 : 0].map(([name, about], i) => [name, about, shares[i]]).filter((r, i) => !(v.street === 3 && i === 2)); };
+    const by = several(x) ? raiser(v) : null, others = several(x) ? [...x.foes].sort((a, b) => (b.seat === by) - (a.seat === by)).map(f => ({ name: called(f), rows: table(f.groups), chart: f.chart })) : null, rows = table(x.groups); // whoever bet last comes first
     const chance = pc(x.chance[0]), need = Math.ceil(price(x) * 100);
-    return { rows, chance, need, text: [x.call ? `You win ${times(x.chance[0])}. ${need > 1 ? `A call costs ${num(x.call)} to win ${num(x.pot)}, so it needs to win ${need} in 100.` : ''}`.trim() : `You win ${times(x.chance[0])} against these hands.`, helped(v, x)].filter(Boolean) };
+    return { rows, others, chance, need, text: [x.call ? `You win ${times(x.chance[0])}. ${need > 1 ? `A call costs ${num(x.call)} to win ${num(x.pot)}, so it needs to win ${need} in 100.` : ''}`.trim() : `You win ${times(x.chance[0])} against ${others ? 'all of them' : 'these hands'}.`, helped(v, x)].filter(Boolean) };
   }
   // Last: what to do. If nothing stands out, it says so
   function advice(v, x, who) {
@@ -135,10 +170,15 @@ const coach = (() => {
   const slide = at => `<div class="pk-guess"><label for="pk-guess">How often do you win from here?</label><input type="range" id="pk-guess" min="0" max="100" step="5" value="${at ?? 50}" aria-valuetext="${at ?? 50} times in 100"><output for="pk-guess">${at === null ? 'Slide to guess' : `${at} times in 100`}</output></div>`;
   const bar = p => `<span class="pk-bar" aria-hidden="true"><i style="width:${p}%"></i></span>`;
   function shown(r, x, name, guess) {
-    const rows = r.rows.map(([a, b, n]) => `<li><span><b>${a}</b> <small>${b}</small></span>${bar(n)}<span class="pk-n">${n}</span></li>`).join('');
+    const rows = l => `<ul class="pk-could">${l.map(([a, b, n]) => `<li><span><b>${a}</b> <small>${b}</small></span>${bar(n)}<span class="pk-n">${n}</span></li>`).join('')}</ul>`;
+    const every = c => `${chart(c)}<p>Darker means more likely. Pairs run from corner to corner, with two cards of one suit above them and two suits below.</p>`;
     const scale = `<div class="pk-scale" role="img" aria-label="You win ${r.chance} times in 100.${r.need > 1 ? ` A call needs ${r.need}.` : ''}${guess === null ? '' : ` Your guess was ${guess}.`}"><i style="width:${r.chance}%"></i>${r.need > 1 ? `<b style="left:${r.need}%"></b>` : ''}${guess === null ? '' : `<u style="left:${guess}%"></u>`}</div>
       <p class="pk-key" aria-hidden="true"><span><i class="k1"></i>You win ${r.chance}</span>${r.need > 1 ? `<span><i class="k2"></i>A call needs ${r.need}</span>` : ''}${guess === null ? '' : `<span><i class="k3"></i>Your guess ${guess}</span>`}</p>`;
-    return `<p class="pk-of">Of 100 hands that fit ${name}’s bets:</p><ul class="pk-could">${rows}</ul>${scale}<details class="pk-all"><summary>Every hand they could have</summary>${chart(x.chart)}<p>Darker means more likely. Pairs run from corner to corner, with two cards of one suit above them and two suits below.</p></details>`;
+    if (r.others) {
+      const [first, ...rest] = r.others, of = f => `<p class="pk-of">Of 100 hands that fit ${f.name}’s bets:</p>${rows(f.rows)}`;
+      return `${of(first)}${scale}${rest.map(f => `<details class="pk-all" name="foe"><summary>${f.name}</summary>${of(f)}</details>`).join('')}<details class="pk-all"><summary>Every hand ${first.name} could have</summary>${every(first.chart)}</details>`;
+    }
+    return `<p class="pk-of">Of 100 hands that fit ${several(x) ? '' : x.foes ? called(x.foes[0]) : name}’s bets:</p>${rows(r.rows)}${scale}<details class="pk-all"><summary>Every hand they could have</summary>${every(x.chart)}</details>`;
   }
   const HIGH = 'AKQJT98765432';
   const chart = list => `<div class="pk-chart" role="img" aria-label="A chart of every pair of cards, darker where it is more likely">${list.map((w, i) => { const a = Math.floor(i / 13), b = i % 13; return `<i style="--w:${Math.round(w * 100)}%"${w > .5 ? ' class="d"' : ''}>${HIGH[Math.min(a, b)]}${HIGH[Math.max(a, b)]}</i>`; }).join('')}</div>`;
@@ -149,12 +189,12 @@ const coach = (() => {
     return `Your last ${list.length} guesses were ${Math.round(off)} away on average${Math.abs(lean) > 4 && Math.abs(lean) > off / 2 ? `, mostly too ${lean > 0 ? 'high' : 'low'}` : ''}.`;
   }
   // What they really had, next to what you were shown
-  function truth(groups, i, street, who) {
+  function truth(groups, i, street, who, name = NAMES[who]) {
     const n = hundred(groups)[i], what = street ? ['a strong hand', 'a fair one', 'one still hoping', 'nothing'][i] : ['a pair', 'two high cards', 'one high card', 'no high card'][i];
-    return `When you looked ${['before the flop', 'on the flop', 'on the turn', 'on the river'][street]}, ${NAMES[who]} had ${what}. ${n ? `That was ${n} in 100 of the hands you were shown.` : 'That was one of the least likely.'}`;
+    return `When you looked ${['before the flop', 'on the flop', 'on the turn', 'on the river'][street]}, ${name} had ${what}. ${n ? `That was ${n} in 100 of the hands you were shown.` : 'That was one of the least likely.'}`;
   }
 
-  return { slide, shown, chart, guessing, truth, ABOUT, NAMES, intro, weigh, surely, kind, chosen, doing, label, why, question, reading, advice, judge, price, helped };
+  return { sit, called, several, raiser, slide, shown, chart, guessing, truth, ABOUT, NAMES, intro, weigh, surely, kind, chosen, doing, label, why, question, reading, advice, judge, price, helped };
 })();
 
 if (typeof module !== 'undefined') module.exports = coach;

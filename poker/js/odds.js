@@ -121,6 +121,42 @@ const odds = (() => {
     return win;
   }
 
+  // Against several players at once. First, for each of them: how often each pair beats, and how often it ties with, what
+  // they could have, for every way the board can finish. Then shared() puts any number of them together
+  function lines(weights, runs) {
+    const win = new Float32Array(runs.length * COUNT).fill(-1), tie = new Float32Array(runs.length * COUNT), by = new Float64Array(52), whole = new Float64Array(52);
+    runs.forEach(({ list, ends }, r) => {
+      const at = r * COUNT;
+      by.fill(0); whole.fill(0);
+      let sum = 0, total = 0;
+      for (let k = 0; k < list.length; k++) { const i = list[k], w = weights[i]; if (w) { total += w; whole[ONE[i]] += w; whole[TWO[i]] += w; } }
+      for (let g = 0, from = 0; g < ends.length; from = ends[g++]) {
+        const to = ends[g];
+        for (let k = from; k < to; k++) { const i = list[k]; win[at + i] = sum - by[ONE[i]] - by[TWO[i]]; }
+        for (let k = from; k < to; k++) { const i = list[k], w = weights[i]; if (w) { sum += w; by[ONE[i]] += w; by[TWO[i]] += w; } }
+        for (let k = from; k < to; k++) {
+          const i = list[k], a = ONE[i], b = TWO[i], all = total - whole[a] - whole[b] + weights[i], w = win[at + i];
+          if (all > 1e-12) { tie[at + i] = Math.max(0, sum - by[a] - by[b] + weights[i] - w) / all; win[at + i] = Math.max(0, w) / all; } else win[at + i] = -1;
+        }
+      }
+    });
+    return { win, tie };
+  }
+  // The share of the pot each pair can expect against all of them together. only: work it out for this one pair
+  function shared(all, runs, only = -1) {
+    const sum = new Float64Array(COUNT).fill(-1);
+    for (let i = only < 0 ? 0 : only; i < (only < 0 ? COUNT : only + 1); i++) {
+      let share = 0, times = 0;
+      for (let r = 0, at = i; r < runs.length; r++, at += COUNT) {
+        let a = 1, b = 0, c = 0, d = 0, held = true; // beats everyone, or ties with one, two or three of them
+        for (const { win, tie } of all) { const w = win[at], t = tie[at]; if (w < 0) { held = false; break; } d = d * w + c * t; c = c * w + b * t; b = b * w + a * t; a *= w; }
+        if (held) { share += a + b / 2 + c / 3 + d / 4; times++; }
+      }
+      if (times) sum[i] = share / times;
+    }
+    return sum;
+  }
+
   // Where each pair stands among all of them, from 0 for the worst to 1 for the best. scores below 0 are left out
   function standing(scores) {
     const keys = new Float64Array(COUNT), out = new Float64Array(COUNT).fill(-1);
@@ -158,7 +194,25 @@ const odds = (() => {
     return out;
   }
 
-  return { KINDS, PAIRS, COUNT, high, number, worth, rate, kind, best, finishes, ranked, table, against, standing, facing, chance, seedOf };
+  // The share of the pot the first hand can expect among several known hands
+  function among(hands, board, most = 1500) {
+    const used = [...hands.flat(), ...board], left = [], need = 5 - board.length;
+    for (let c = 0; c < 52; c++) if (!used.includes(c)) left.push(c);
+    const base = hands.map(h => suits([...h, ...board])), random = chance(seedOf(used));
+    let share = 0, times = 0;
+    const add = l => {
+      const scores = base.map(b => { const s = [...b]; for (const c of l) s[SUIT[c]] |= BIT[c]; return worth(...s); }), top = Math.max(...scores);
+      if (scores[0] === top) share += 1 / scores.filter(x => x === top).length;
+      times++;
+    };
+    if (!need) add([]);
+    else if (need === 1) left.forEach(c => add([c]));
+    else if (need === 2) left.forEach((c, i) => left.slice(i + 1).forEach(d => add([c, d])));
+    else for (let n = 0; n < most; n++) { for (let i = 0; i < need; i++) { const j = i + Math.floor(random() * (left.length - i)); [left[i], left[j]] = [left[j], left[i]]; } add(left.slice(0, need)); }
+    return share / times;
+  }
+
+  return { KINDS, PAIRS, COUNT, high, number, worth, rate, kind, best, finishes, ranked, table, against, lines, shared, among, standing, facing, chance, seedOf };
 })();
 
 if (typeof module !== 'undefined') module.exports = odds;

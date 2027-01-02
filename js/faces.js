@@ -56,7 +56,7 @@ const faces = (() => {
     return d;
   }
   function choose(f) {
-    const first = usual(f), rest = Object.keys(GAMES).filter(g => g !== first && g !== 'poker'); // poker has no table for friends yet
+    const first = usual(f), rest = Object.keys(GAMES).filter(g => g !== first);
     const d = dialog('fc-ask', `Play with ${f.name}`, `<div class="fc-top">${pictures.draw(f.picture)}<div><h2>Play with ${clean(f.name)}</h2><p>${doing(f)}</p></div></div>
       ${f.here ? '' : `<p>${clean(f.name)} is not here now. They see your invitation if they come by in the next ten minutes, and you can send them the link as well.</p>`}
       <form method="dialog">${first ? `<button class="lk-btn primary wide" value="${first}">Play ${inText(first)}</button>` : ''}

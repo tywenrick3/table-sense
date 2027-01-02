@@ -32,11 +32,12 @@ const holdem = (() => {
   }
 
   // deals: the cards of every hand, decided beforehand, to play the same ones again: [{ hands, board }]. first is who
-  // dealt the first of them, and again is what play.js wants to remember about the game they came from
-  function start(random, dealer, { players = 2, length = 10, deals = null, first = null, again = null, reveal = false } = {}) {
+  // dealt the first of them, and again is what play.js wants to remember about the game they came from.
+  // whos: with several computer players, how each of them plays, by seat
+  function start(random, dealer, { players = 2, length = 10, deals = null, first = null, again = null, reveal = false, whos = null } = {}) {
     const n = [2, 3, 4].includes(players) ? players : 2, seat = Number.isInteger(dealer) ? dealer : first;
     const s = { stacks: Array(n).fill(CHIPS), dealer: Number.isInteger(seat) && seat >= 0 && seat < n ? seat : Math.floor(random() * n), round: 0, length: LENGTHS.includes(length) ? length : 10, winner: null, phase: 'bet',
-      reveal: Boolean(reveal), deals, ...(again && { again }), log: [] }; // reveal: cards nobody showed may be looked at once the game is over, as against the computer
+      reveal: Boolean(reveal), deals, ...(again && { again }), ...(whos && { whos }), log: [] }; // reveal: cards nobody showed may be looked at once the game is over, as against the computer
     deal(s, random);
     return s;
   }
@@ -155,7 +156,8 @@ const holdem = (() => {
     last.gain = [...s.show.gain]; last.open = [...s.show.open]; last.seen = s.board.length;
     const tell = () => emit({ type: 'show', open: s.show.open, won, gain: s.show.gain, folded: !called });
     const rich = seats(s, (_, i) => s.stacks[i] > 0);
-    if (rich.length > 1 && !(s.length && s.round >= s.length)) { s.phase = 'show'; s.ready = s.stacks.map(x => x === 0); tell(); return; }
+    // against the computer it ends once you, in seat 0, have no chips left: there is nobody else to play on for
+    if (rich.length > 1 && !(s.length && s.round >= s.length) && !(s.reveal && !s.stacks[0])) { s.phase = 'show'; s.ready = s.stacks.map(x => x === 0); tell(); return; }
     s.phase = 'over';
     const top = Math.max(...s.stacks), first = s.stacks.map((_, i) => i).filter(i => s.stacks[i] === top);
     s.winner = first.length === 1 ? first[0] : null; // null: level at the end
@@ -206,6 +208,7 @@ const holdem = (() => {
 
   // ---- is this shaped like a game? For what comes from another browser, or was kept ----
   const int = (x, most = 99999) => Number.isInteger(x) && x >= 0 && x <= most, card = c => int(c, 51);
+  const WHOS = ['curious', 'careful', 'bold', 'strong', 'usual']; // the ways of playing in habits.js
   const ACTS = ['fold', 'check', 'call', 'bet', 'raise'];
   const acted = (l, n) => Array.isArray(l) && l.length < 400 && l.every(a => Array.isArray(a) && a.length === 3 && int(a[0], n - 1) && ACTS.includes(a[1]) && int(a[2], CHIPS * n));
   function dealt(log) {
@@ -221,7 +224,7 @@ const holdem = (() => {
       const each = (l, ok) => Array.isArray(l) && l.length === n && l.every(ok), some = l => Array.isArray(l) && l.length <= n && l.every(seat);
       const pair = h => Array.isArray(h) && (h.length === 0 || (h.length === 2 && (h.every(card) || h.every(c => c === null)))), best = b => b === null || (ranks.KINDS.includes(b.kind) && int(b.score, 1 << 24) && Array.isArray(b.cards) && b.cards.length === 5 && b.cards.every(card));
       const all = [...v.hands.flat(), ...v.board].filter(c => c !== null);
-      return [2, 3, 4].includes(n) && ['bet', 'show', 'over'].includes(v.phase) && [v.me, v.dealer, v.small, v.big].every(seat) && maybe(v.turn) && maybe(v.winner) && int(v.round, 1000) && LENGTHS.includes(v.length) && yes(v.reveal) && yes(v.open)
+      return [2, 3, 4].includes(n) && ['bet', 'show', 'over'].includes(v.phase) && [v.me, v.dealer, v.small, v.big].every(seat) && maybe(v.turn) && maybe(v.winner) && int(v.round, 1000) && LENGTHS.includes(v.length) && (v.whos === undefined || each(v.whos, x => x === null || WHOS.includes(x))) && yes(v.reveal) && yes(v.open)
         && int(v.street, 3) && Array.isArray(v.board) && v.board.length <= 5 && v.board.every(card) && new Set(all).size === all.length && each(v.hands, pair) && v.hands[v.me].every(card)
         && each(v.stacks, chips) && each(v.bets, chips) && each(v.put, chips) && each(v.folded, yes) && each(v.seen, x => x === null || chips(x)) && each(v.ready, yes) && chips(v.to) && chips(v.raise) && some(v.waiting) && Boolean(v.hand) && seat(v.hand.dealer) && each(v.hand.stacks, chips) && acted(v.hand.acts, n)
         && (v.phase === 'bet' ? v.show === null : Boolean(v.show) && some(v.show.open) && each(v.show.best, best) && each(v.show.won, chips) && each(v.show.gain, x => Number.isInteger(x) && Math.abs(x) <= CHIPS * n)
@@ -233,7 +236,9 @@ const holdem = (() => {
   // The same cards again, with each player in the next seat along
   const turned = log => log.map(h => ({ hands: h.hands.map((_, i) => h.hands[(i + 1) % h.hands.length]), board: h.board }));
 
-  return { CHIPS, SMALL, BIG, LENGTHS, start, act, choices, waiting, view, steps, ended, check, dealt, pots, pot, toCall, live, able, turned, over: s => s.phase === 'over', winner: s => s.winner };
+  return { CHIPS, SMALL, BIG, LENGTHS, start, act, choices, waiting, view, steps, ended, check, dealt, pots, pot, toCall, live, able, turned, over: s => s.phase === 'over', winner: s => s.winner,
+    // for a table of friends, see party.js: who a finished game counts for, what may come at any moment, and who deals the next one
+    tally: s => s.winner === null ? [] : [s.winner], loose: a => a.type === 'ready', deals: s => s.stacks.length > 2 ? (s.dealer + 1) % s.stacks.length : s.winner === null ? null : 1 - s.winner };
 })();
 
 if (typeof module !== 'undefined') module.exports = holdem;

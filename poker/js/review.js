@@ -54,6 +54,7 @@ const review = {
       return;
     }
     coach.NAMES.usual = this.them;
+    coach.sit(item.names ? item.names.map(safe) : null);
     $('games').value = this.games.indexOf(item);
     history.replaceState(null, '', `?game=${item.when}`);
     if (at in this.steps) this.at = at;
@@ -61,7 +62,10 @@ const review = {
     this.render();
     this.study();
   },
-  get them() { return this.item && this.item.friend ? safe(this.item.friend) : this.item ? coach.NAMES[this.item.who] : 'Computer'; },
+  // What the others are called together, and each by seat
+  get many() { return Boolean(this.item) && Array.isArray(this.item.who); },
+  name(i) { return this.many ? coach.called({ seat: i, who: this.item.who[i] }) : this.them; },
+  get them() { return this.many ? 'the others' : this.item && this.item.friend ? safe(this.item.friend) : this.item ? coach.NAMES[this.item.who] : 'Computer'; },
 
   // Weigh up every choice in turn
   async study() {
@@ -116,7 +120,7 @@ const review = {
   showBetter() { this.seen.add(this.at); this.tried = null; sfx.play('turn'); this.render(); },
 
   // ---- drawing ----
-  table: { ...talk, name: () => review.them },
+  table: { ...talk, name: (v, i) => review.name(i) },
   render() { this.drawGraph(); this.drawTable(); this.renderPanel(); },
   drawGraph() {
     if (!this.item) return ridge.empty($('graph'), 'steam', $('panel'));
@@ -127,12 +131,13 @@ const review = {
   drawTable() {
     const { at, steps } = this, s = steps[at === null ? steps.length - 1 : at], v = s.kind === 'end' ? s.v : s.see;
     $('table').innerHTML = this.table.draw(v) + (this.choosing ? `<div class="dl-buttons rv-choose">${this.ways.map((m, k) => `<button type="button" class="lk-btn" data-act="${k}">${m.to === this.turns[at].x.c.most ? `All in: ${chips(m.to)}` : coach.label(this.turns[at].x, m)}</button>`).join('')}</div>` : '');
-    $('table').classList.toggle('pk-unseen', s.kind === 'end' && this.unseen(s)); // cards nobody showed, turned up for you now
+    if (s.kind === 'end') for (const i of this.hid(s)) $('table').querySelector(`[data-place="seat${i}"]`).classList.add('hid'); // cards nobody showed, turned up for you now
     $('status').textContent = this.choosing ? `${this.told(at)} What would have been better?` : this.told(at === null ? steps.length - 1 : at);
     const to = at === null ? null : steps[at + 1];
     $('actions').innerHTML = card.steps(at, 'choice', at, to && (s.kind === 'end' ? 'Next hand' : to.kind === 'end' ? 'End of the hand' : 'Next choice'));
   },
-  unseen(s) { const other = 1 - s.v.me; return !s.v.show.open.includes(other) && s.v.hands[other][0] !== null; },
+  hid(s) { return s.v.stacks.map((_, i) => i).filter(i => i !== s.v.me && !s.v.show.open.includes(i) && s.v.hands[i].length && s.v.hands[i][0] !== null); }, // who did not show what they had
+  unseen(s) { return this.hid(s).length > 0; },
   place(i) { const s = this.steps[i]; return `Hand ${s.hand + 1}${s.kind === 'end' ? '' : `, ${WHERE[s.street]}`}`; },
   // What has happened since your last choice, and what you did then, or how the hand ended
   told(i) {
@@ -141,11 +146,11 @@ const review = {
     const turn = to => { for (; street < to; street++) out.push(['The flop comes.', 'The turn comes.', 'The river comes.'][street]); };
     s.since.forEach((a, k) => {
       turn(a.street);
-      if (k || a.seat !== me) out.push(`${talk.did(a.seat === me ? 'You' : this.them, a.seat === me, a.kind, a.to)}.`); // your own last choice has been said
+      if (k || a.seat !== me) out.push(`${talk.did(a.seat === me ? 'You' : this.name(a.seat), a.seat === me, a.kind, a.to)}.`); // your own last choice has been said
     });
-    if (s.kind === 'end') { if (s.v.show.open.length) turn(3); return [...out.slice(s.v.show.open.length ? 0 : out.length), talk.ended(s.v, this.them)].join(' '); }
+    if (s.kind === 'end') { if (s.v.show.open.length) turn(3); return [...out.slice(s.v.show.open.length ? 0 : out.length), this.many ? talk.endedMany(s.v, x => this.name(x)) : talk.ended(s.v, this.them)].join(' '); }
     turn(s.street);
-    if (!s.see.hand.acts.length || (!out.length && !s.street)) out.push(`${s.see.dealer === me ? 'You deal' : `${this.them} deals`}.`);
+    if (!s.see.hand.acts.length || (!out.length && !s.street)) out.push(`${s.see.dealer === me ? 'You deal' : `${this.name(s.see.dealer)} deals`}.`);
     if (!this.choosing) out.push(`${talk.did('You', true, s.see.to && s.a.type === 'raise' ? 'raise' : s.a.type === 'raise' ? 'bet' : s.a.type, s.a.to)}.`);
     return out.join(' ');
   },
@@ -164,7 +169,7 @@ const review = {
   // What they could have had, as the coach shows it at the table
   could(i) {
     const s = this.steps[i], { x } = this.turns[i];
-    return `<details class="pk-read" data-keep="read" open><summary>What they could have</summary>${coach.shown(coach.reading(s.see, x), x, this.them, null)}</details>`;
+    return `<details class="pk-read" data-keep="read" open><summary>What they could have</summary>${coach.shown(coach.reading(s.see, x), x, '', null)}</details>`;
   },
   // The coach's reason for a choice, and the other good one beside it if yours was not the best
   reason(i, t) {
@@ -202,7 +207,7 @@ const review = {
     const h = analysis.hand(this.item, this.steps, this.turns, s.hand), notes = analysis.notes(h, this.them), list = h.choices.filter(j => this.turns[j]);
     return `${top}${notes.both ? `<p>${notes.both}</p>` : ''}
       <h3>Your choices</h3><p>${notes.choices}</p>${list.length ? card.list(list.map(j => this.row(j))) : ''}
-      <h3>Your luck</h3><p>${notes.luck}</p>${this.unseen(s) ? `<p class="rv-note">${this.them} did not show these cards at the table.</p>` : ''}`;
+      <h3>Your luck</h3><p>${notes.luck}</p>${this.unseen(s) ? `<p class="rv-note">${this.many ? talk.upper(talk.listed(this.hid(s).map(x => this.name(x)))) : this.them} did not show these cards at the table.</p>` : ''}`;
   },
 
   // ---- the whole game ----
@@ -214,7 +219,7 @@ const review = {
     const one = card.lessonFor(s.worst.map(i => ({ title: this.lesson(i), cost: turns[i].lost })));
     return gamecard.summary({ facts: this.facts(), headline: analysis.headline(s, item, them), them,
       about: `${s.hidden === s.hands.length ? '' : `<div class="rv-bars"><span class="ends"><span>Helped ${them}</span><span>Helped you</span></span>${bar('Luck', s.cards)}${bar('Choices', s.play)}</div>
-        <p class="rv-note">In chips. Luck is the cards that came and what ${them} turned out to have. Choices are what you both did with them.${s.hidden ? ` In ${s.hidden} ${s.hidden === 1 ? 'hand' : 'hands'} you never saw ${them}’s cards, and those count as choices.` : ''}</p>`}${this.hands()}`,
+        <p class="rv-note">In chips. Luck is the cards that came and what ${them} turned out to have. Choices are what ${this.many ? 'everyone' : 'you both'} did with them.${s.hidden ? ` In ${s.hidden} ${s.hidden === 1 ? 'hand' : 'hands'} you never saw ${this.many ? 'all of their' : `${them}’s`} cards, and those count as choices.` : ''}</p>`}${this.hands()}`,
       right: right !== undefined && mine(right), hardest: hardest !== undefined && mine(hardest), more: s.worst.filter(i => i !== hardest).map(mine),
       also: `${s.worst.length ? '<p class="rv-note">The number is how many chips a choice gave away, on average.</p>' : ''}${one ? card.lesson('poker', one.title, item.when, undefined, one.covers) : ''}${this.other()}`,
       mine: analysis.tally(turns.map(t => t && t.name)), theirs: null, others: [0, 0] });
@@ -227,10 +232,15 @@ const review = {
       return { turn: ends[h.n], mark: worst ? gamecard.mark(worst) : '<span class="gc-mark"></span>', text: `<span>${h.n + 1}. ${item.log[h.n].hands[item.me].map(tag).join('')}</span>`, cost: signed(h.gain) };
     }))}</details>`;
   },
+  // Where you ended among three or four
+  ranked() {
+    const { log, me } = this.item, h = log[log.length - 1], chips = h.stacks.map((x, i) => x + h.gain[i]), n = `${log.length} ${log.length === 1 ? 'hand' : 'hands'}`, above = chips.filter(x => x > chips[me]).length, level = chips.filter(x => x === chips[me]).length > 1;
+    return !chips[me] ? `You were out of chips after ${n}` : `You finished ${level ? 'level ' : ''}${['first', 'second', 'third', 'fourth'][above]} of ${chips.length} after ${n}`;
+  },
   facts() {
     const { item, steps, turns } = this, old = store.get('ts-poker-accuracy') || {}, names = turns.filter(Boolean).map(t => t.name), level = item.winner === null;
     return gamecard.facts({ game: 'Poker', bird: analysis.bird(item, steps, turns), list: names, accuracy: analysis.accuracy(turns), before: this.games.filter(g => g.when < item.when && old[g.when]).map(g => old[g.when]).slice(0, 10),
-      won: level ? null : item.winner === item.me, moves: item.log.length, word: 'hand', thing: 'choice', them: this.them, ...(level && { ended: `Level after ${item.log.length} hands` }) });
+      won: level ? null : item.winner === item.me, moves: item.log.length, word: 'hand', thing: 'choice', them: this.them, ...(this.many ? { ended: this.ranked() } : level && { ended: `Level after ${item.log.length} hands` }) });
   },
   share() { gamecard.picture(this.facts()).catch(() => { $('status').textContent = 'The picture could not be made on this device.'; }); },
 

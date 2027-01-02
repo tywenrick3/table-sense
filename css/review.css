@@ -246,7 +246,7 @@ a.rv-done { display: none; }
 /* poker */
 .rv-pk .cb-tag { display: inline-flex; align-items: center; gap: 2px; font-style: normal; font-weight: 700; margin-left: 7px; } .rv-pk .cb-tag svg { width: 13px; height: 14px; fill: currentColor; }
 .rv-pk .rv-worst .cost { white-space: nowrap; } .rv-pk .rv-note { font-size: .95rem; }
-.rv-pk .pk { margin-bottom: 0; } .rv-pk .pk-unseen .pk-seat:not(.me) .pk-two { opacity: .6; }
+.rv-pk .pk { margin-bottom: 0; } .rv-pk .pk-two.hid { opacity: .6; }
 .pk-read { margin-top: 12px; border-top: 1px solid rgba(34, 48, 74, .25); } .pk-read > summary { padding: 9px 0; font-weight: 700; cursor: pointer; } #panel .pk-read .pk-of { margin: 0; font-weight: 400; }
 .pk-sides { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; } .pk-sides :is(td, th) { padding: 5px 0; text-align: right; border-top: 1px solid var(--line); } .pk-sides thead th { border-top: 0; font-weight: 400; } .pk-sides th:first-child { text-align: left; }
 .pk-hands summary { font-weight: 700; }
